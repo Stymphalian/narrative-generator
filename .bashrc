@@ -1,0 +1,1 @@
+alias npxp='npx --prefix .ai'

@@ -1,0 +1,9 @@
+.venv
+venv
+.env
+.ai/
+__pycache__/
+*.py[cod]
+.pyright/
+*.egg-info
+node_modules
