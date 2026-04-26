@@ -429,10 +429,10 @@ Phase 11 (docs)
 | `src/narrative_generator/__init__.py` | Edit — final docstring, complete exports |
 | `pyproject.toml` | Edit — final metadata (description, classifiers) |
 
-- [ ] `README.md` — installation, quickstart, API + CLI reference
-- [ ] `docs/usage.md` — detailed walkthrough of both example inputs
-- [ ] All public APIs have docstrings
-- [ ] `narrative-gen --help` is complete
+- [x] `README.md` — installation, quickstart, API + CLI reference
+- [x] `docs/usage.md` — detailed walkthrough of both example inputs
+- [x] All public APIs have docstrings
+- [x] `narrative-gen --help` is complete
 
 **Commit**: `docs: add README and usage documentation`
 

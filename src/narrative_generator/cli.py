@@ -1,8 +1,8 @@
 """Click CLI for the Narrative Artifact Generator.
 
 Configuration (model, temperature, seed, output path, skip_validation, etc.)
-is read from the ``options`` block inside the input JSON file.  CLI flags are
-limited to runtime controls only.
+is read from the ``options`` block inside the input JSON file. CLI flags can
+override those values at runtime.
 
 # How to Invoke
 python -m narrative_generator.cli path/to/input.json
@@ -21,23 +21,35 @@ from narrative_generator.generator import NarrativeGenerator, load_decomposition
 
 @click.command()
 @click.argument("input_file", type=click.Path(exists=False, path_type=Path), required=False)
+@click.option("-o", "--output", type=click.Path(path_type=Path), help="Output JSON path (overrides input options.output)")
+@click.option("-d", "--decomp", type=click.Path(path_type=Path), help="Save/load decomposition JSON to/from PATH")
+@click.option("-m", "--model", help="DSPy model string (overrides input options.model)")
+@click.option("-t", "--temperature", type=float, help="Temperature 0.0–1.0 (overrides input options.temperature)")
+@click.option("-s", "--seed", type=int, help="Random seed (overrides input options.seed)")
 @click.option("--validate-only", is_flag=True, help="Validate input, do not generate")
-@click.option("--decompose-only", is_flag=True, help="Only run decomposition, save to output (or options.decomposition_output)")
+@click.option("--decompose-only", is_flag=True, help="Only run decomposition, save to --decomp or options.decomposition_output")
 @click.option("--from-decomp", type=click.Path(exists=True, path_type=Path),
               help="Skip decomposition, use this decomposition file")
+@click.option("--skip-validation", is_flag=True, help="Skip the CoherenceValidator pass")
 @click.option("--verbose", is_flag=True, help="Print generation progress")
 def main(
     input_file: Path | None,
+    output: Path | None,
+    decomp: Path | None,
+    model: str | None,
+    temperature: float | None,
+    seed: int | None,
     validate_only: bool,
     decompose_only: bool,
     from_decomp: Path | None,
+    skip_validation: bool,
     verbose: bool,
 ) -> None:
     """Generate narrative artifacts from INPUT_FILE (JSON).
 
     INPUT_FILE is a JSON file matching the Narrative Generator input schema.
-    All configuration (model, temperature, seed, output path, etc.) is read
-    from the ``options`` block inside the JSON file.
+    All configuration is read from the ``options`` block inside the JSON file.
+    CLI flags override individual options at runtime.
     """
     # ── Validate mutually exclusive flags ───────────────────────────────
     if validate_only and decompose_only:
@@ -59,7 +71,7 @@ def main(
         click.echo(f"Error validating input: {e}", err=True)
         sys.exit(1)
 
-    # ── Configure logging ─────────────────────────────────────────────
+    # ── Configure structlog ─────────────────────────────────────────────
     structlog.configure(
         processors=[structlog.dev.ConsoleRenderer()],
         wrapper_class=structlog.BoundLogger,
@@ -68,12 +80,22 @@ def main(
         cache_logger_on_first_use=True,
     )
 
+    # ── Apply CLI overrides ────────────────────────────────────────────
+    if output is not None:
+        schema.options.output = output
+    if model is not None:
+        schema.options.model = model
+    if temperature is not None:
+        schema.options.temperature = temperature
+    if seed is not None:
+        schema.options.seed = seed
+    if skip_validation:
+        schema.options.skip_validation = True
+
     if verbose:
-        click.echo(f"Loaded input: {len(schema.people)} people, {len(schema.artifacts)} artifact types")
         click.echo(
-            f"Configuration: model={schema.options.model}, "
-            f"temperature={schema.options.temperature}, "
-            f"seed={schema.options.seed}"
+            f"Loaded input: {len(schema.people)} people, "
+            f"{len(schema.artifacts)} artifact types"
         )
 
     # ── Validate only ──────────────────────────────────────────────────
@@ -89,7 +111,6 @@ def main(
         model=schema.options.model,
         temperature=schema.options.temperature,
         seed=schema.options.seed,
-        max_tokens=schema.options.max_tokens,
     )
 
     # ── Resolve decomposition ──────────────────────────────────────────
@@ -98,10 +119,14 @@ def main(
         decomposition = load_decomposition(from_decomp)
         if verbose:
             click.echo(f"Loaded decomposition from {from_decomp}")
+    elif decomp is not None and decomp.exists():
+        decomposition = load_decomposition(decomp)
+        if verbose:
+            click.echo(f"Loaded existing decomposition from {decomp}")
 
     # ── Decompose only ─────────────────────────────────────────────────
     if decompose_only:
-        output_path = schema.options.decomposition_output or Path("./decomposition.json")
+        output_path = decomp or schema.options.decomposition_output or Path("./decomposition.json")
         decomp_result = gen.decompose(schema)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, "w") as f:
