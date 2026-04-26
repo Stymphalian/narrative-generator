@@ -10,14 +10,11 @@ import pytest
 
 from narrative_generator.generator import (
     NarrativeGenerator,
-    load_decomposition,
     validate_input,
 )
 from narrative_generator.schemas import (
-    DecompositionSchema,
     InputSchema,
     OutputSchema,
-    Phase,
 )
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
@@ -80,26 +77,6 @@ class TestValidateInput:
         assert schema.narrative is not None
 
 
-# ── load_decomposition ──────────────────────────────────────────────────────
-
-
-class TestLoadDecomposition:
-    def test_valid_file(self):
-        path = FIXTURES_DIR / "decomposition_phases.json"
-        decomp = load_decomposition(path)
-        assert isinstance(decomp, DecompositionSchema)
-        assert len(decomp.phases) == 2
-
-    def test_invalid_file_raises(self):
-        path = FIXTURES_DIR / "invalid_missing_people.json"  # not a decomposition
-        with pytest.raises(Exception):
-            load_decomposition(path)
-
-    def test_file_not_found_raises(self):
-        with pytest.raises(FileNotFoundError):
-            load_decomposition(Path("/nonexistent/decomp.json"))
-
-
 # ── NarrativeGenerator ──────────────────────────────────────────────────────
 
 
@@ -144,30 +121,6 @@ class TestNarrativeGeneratorGenerate:
         result = gen.generate(schema)
         assert isinstance(result, OutputSchema)
 
-    def test_generate_with_decomposition(self, tmp_path):
-        """Generate accepts an explicit decomposition."""
-        from narrative_generator.schemas import OutputMeta, ValidationReport
-
-        data = _load("valid_minimal.json")
-        data["options"]["output"] = str(tmp_path / "out.json")
-        decomp = load_decomposition(FIXTURES_DIR / "decomposition_phases.json")
-        gen = NarrativeGenerator(lm=MockLM())
-        gen.orchestrator.forward = MagicMock(
-            return_value=OutputSchema(
-                meta=OutputMeta(
-                    generated_at=datetime.now(),
-                    model="mock",
-                    temperature=0.7,
-                    seed=None,
-                    phases=decomp.phases,
-                ),
-                artifacts=[],
-                validation=ValidationReport(passed=True),
-            )
-        )
-        result = gen.generate(data, decomposition=decomp)
-        assert isinstance(result, OutputSchema)
-
     def test_generate_saves_output(self, tmp_path):
         """Output is saved to the path specified in options."""
         out_path = tmp_path / "output.json"
@@ -194,49 +147,8 @@ class TestNarrativeGeneratorGenerate:
         assert "validation" in data
 
 
-class TestNarrativeGeneratorDecompose:
-    def test_decompose_returns_decomposition_schema(self):
-        """decompose() calls the orchestrator and returns phases."""
-        from narrative_generator.schemas import OutputMeta, ValidationReport
-
-        data = _load("valid_minimal.json")
-        gen = NarrativeGenerator(lm=MockLM())
-        decomp = DecompositionSchema(
-            phases=[
-                Phase(
-                    label="Phase 1",
-                    start=datetime(2026, 1, 1, 9, 0, 0),
-                    end=datetime(2026, 1, 5, 17, 0, 0),
-                    description="First phase",
-                    people_involved=["Alice"],
-                )
-            ]
-        )
-        gen.orchestrator.forward = MagicMock(
-            return_value=OutputSchema(
-                meta=OutputMeta(
-                    generated_at=datetime.now(),
-                    model="mock",
-                    temperature=0.7,
-                    seed=None,
-                    phases=decomp.phases,
-                ),
-                artifacts=[],
-                validation=ValidationReport(passed=True),
-            )
-        )
-        result = gen.decompose(data)
-        assert isinstance(result, DecompositionSchema)
-        assert len(result.phases) == 1
-
-
 class TestHelpers:
     def test_validate_input_function(self):
         """Standalone validate_input works."""
         schema = validate_input(FIXTURES_DIR / "valid_minimal.json")
         assert isinstance(schema, InputSchema)
-
-    def test_load_decomposition_function(self):
-        """Standalone load_decomposition works."""
-        decomp = load_decomposition(FIXTURES_DIR / "decomposition_phases.json")
-        assert isinstance(decomp, DecompositionSchema)

@@ -271,7 +271,6 @@ class TestOptions:
         assert o.seed is None
         assert o.model == "openai/deepseek-v4-flash"
         assert o.output == Path("./output.json")
-        assert o.decomposition_output is None
         assert o.skip_validation is False
 
     def test_temperature_bounds(self):
@@ -293,10 +292,6 @@ class TestOptions:
     def test_skip_validation_true(self):
         o = Options(skip_validation=True)
         assert o.skip_validation is True
-
-    def test_decomposition_output_path(self):
-        o = Options(decomposition_output=Path("./decomp.json"))
-        assert o.decomposition_output == Path("./decomp.json")
 
 
 # ── Phase ───────────────────────────────────────────────────────────────────

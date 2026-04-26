@@ -91,7 +91,6 @@ def test_startup_sprint_matches_spec():
     assert opts["seed"] == 42
     assert opts["model"] == "openai/deepseek-v4-flash"
     assert opts["output"] == "./startup_output.json"
-    assert opts["decomposition_output"] == "./startup_decomposition.json"
     assert opts["skip_validation"] is False
 
 
@@ -244,4 +243,3 @@ def test_decomposition_phases_structure():
         assert "description" in phase
         assert "people_involved" in phase
         assert isinstance(phase["people_involved"], list)
-

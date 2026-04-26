@@ -20,7 +20,6 @@ import structlog
 
 from narrative_generator.generator import (
     NarrativeGenerator,
-    load_decomposition,
     validate_input,
 )
 
@@ -30,22 +29,10 @@ from narrative_generator.generator import (
     "input_file", type=click.Path(exists=False, path_type=Path), required=False
 )
 @click.option("--validate-only", is_flag=True, help="Validate input, do not generate")
-@click.option(
-    "--decompose-only",
-    is_flag=True,
-    help="Only run decomposition, save to output (or options.decomposition_output)",
-)
-@click.option(
-    "--from-decomp",
-    type=click.Path(exists=True, path_type=Path),
-    help="Skip decomposition, use this decomposition file",
-)
 @click.option("--verbose", is_flag=True, help="Print generation progress")
 def main(
     input_file: Path | None,
     validate_only: bool,
-    decompose_only: bool,
-    from_decomp: Path | None,
     verbose: bool,
 ) -> None:
     """Generate narrative artifacts from INPUT_FILE (JSON).
@@ -54,14 +41,6 @@ def main(
     All configuration (model, temperature, seed, output path, etc.) is read
     from the ``options`` block inside the JSON file.
     """
-    # ── Validate mutually exclusive flags ───────────────────────────────
-    if validate_only and decompose_only:
-        click.echo(
-            "Error: --validate-only and --decompose-only cannot be used together.",
-            err=True,
-        )
-        sys.exit(1)
-
     # ── Load input ─────────────────────────────────────────────────────
     if input_file is None:
         click.echo("Error: INPUT_FILE is required.", err=True)
@@ -125,31 +104,11 @@ def main(
     lm = dspy.LM(**lm_args)
     gen = NarrativeGenerator(lm=lm)
 
-    # ── Resolve decomposition ──────────────────────────────────────────
-    decomposition = None
-    if from_decomp is not None:
-        decomposition = load_decomposition(from_decomp)
-        if verbose:
-            click.echo(f"Loaded decomposition from {from_decomp}")
-
-    # ── Decompose only ─────────────────────────────────────────────────
-    if decompose_only:
-        output_path = schema.options.decomposition_output or Path(
-            "./decomposition.json"
-        )
-        decomp_result = gen.decompose(schema)
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(output_path, "w") as f:
-            f.write(decomp_result.model_dump_json(indent=2))
-        if verbose:
-            click.echo(f"Decomposition saved to {output_path}")
-        sys.exit(0)
-
     # ── Full generation ────────────────────────────────────────────────
     if verbose:
         click.echo("Starting generation...")
 
-    result = gen.generate(schema, decomposition=decomposition)
+    result = gen.generate(schema)
 
     if verbose:
         phases = len(result.meta.phases)

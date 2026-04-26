@@ -13,7 +13,6 @@ from narrative_generator.constraints import (
 from narrative_generator.post_process import PostProcessor
 from narrative_generator.generator import (
     NarrativeGenerator,
-    load_decomposition,
     validate_input,
 )
 from narrative_generator.orchestrator import NarrativeOrchestrator
@@ -48,7 +47,6 @@ __all__ = [
     "NarrativeDecomposer",
     "NarrativeGenerator",
     "NarrativeOrchestrator",
-    "load_decomposition",
     "validate_input",
     "PostProcessor",
     "ArtifactDefinition",

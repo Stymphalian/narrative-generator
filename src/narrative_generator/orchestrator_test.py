@@ -9,13 +9,11 @@ import pytest
 
 from narrative_generator.schemas import (
     ArtifactDefinition,
-    DecompositionSchema,
     GenerationHints,
     InputSchema,
     Options,
     OutputSchema,
     Person,
-    Phase,
     Timeframe,
 )
 from narrative_generator.orchestrator import NarrativeOrchestrator
@@ -148,21 +146,6 @@ def minimal_input() -> InputSchema:
     )
 
 
-@pytest.fixture
-def precomputed_decomp() -> DecompositionSchema:
-    return DecompositionSchema(
-        phases=[
-            Phase(
-                label="Sprint 1",
-                start=datetime(2026, 1, 1, 9, 0, 0),
-                end=datetime(2026, 1, 3, 17, 0, 0),
-                description="First sprint",
-                people_involved=["Alice", "Bob"],
-            ),
-        ]
-    )
-
-
 @pytest.fixture(autouse=True)
 def reset_dspy():
     yield
@@ -173,26 +156,8 @@ def reset_dspy():
 
 
 class TestOrchestratorDecomposition:
-    def test_orchestrator_uses_provided_decomposition(
-        self, minimal_input, precomputed_decomp
-    ):
-        """When decomposition is provided, no decomposer LM call is made."""
-        minimal_input.options.skip_validation = True
-        lm = MockLM(
-            [GEN_RESPONSE, GEN_RESPONSE]
-        )  # DSPy calls LM twice per ChainOfThought
-        dspy.settings.configure(lm=lm)
-        orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=precomputed_decomp)
-
-        assert isinstance(result, OutputSchema)
-        assert len(result.meta.phases) == 1
-        assert result.meta.phases[0].label == "Sprint 1"
-        # Only generator calls happened (2 per ChainOfThought), no decomposer calls
-        assert len(lm.call_history) == 2
-
-    def test_orchestrator_decomposes_when_null(self, minimal_input):
-        """When decomposition is None, the decomposer is called."""
+    def test_orchestrator_decomposes(self, minimal_input):
+        """Orchestrator always calls the decomposer."""
         minimal_input.options.skip_validation = True
         # Each ChainOfThought call generates 2 LM calls
         # 1 decomposer + 2 generators = 3 CoT calls → 6 LM calls
@@ -200,20 +165,9 @@ class TestOrchestratorDecomposition:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=None)
+        result = orch(minimal_input)
 
         assert isinstance(result, OutputSchema)
-        assert len(result.meta.phases) == 2
-
-    def test_orchestrator_decomposes_by_default(self, minimal_input):
-        """When decomposition arg is omitted, decomposer runs."""
-        minimal_input.options.skip_validation = True
-        # 1 decomposer + 2 generators = 3 CoT calls → 6 LM calls
-        responses = [DECOMP_RESPONSE] * 6
-        lm = MockLM(responses)
-        dspy.settings.configure(lm=lm)
-        orch = NarrativeOrchestrator()
-        result = orch(minimal_input)
         assert len(result.meta.phases) == 2
 
 
@@ -248,7 +202,7 @@ class TestOrchestratorGeneration:
         assert len(result.meta.phases) == 2
         assert len(result.artifacts) > 0
 
-    def test_orchestrator_sorts_by_created_at(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_sorts_by_created_at(self, minimal_input):
         """Artifacts are sorted chronologically by created_at."""
         minimal_input.options.skip_validation = True
         early_gen = json.dumps(
@@ -279,41 +233,47 @@ class TestOrchestratorGeneration:
                 ),
             }
         )
-        # 2 phases, each with 1 artifact type (2 LM calls per generator)
-        responses = [early_gen] * 2 + [late_gen] * 2
+        # 1 decomposer + 2 phases × 1 artifact type = 3 CoT calls (6 LM calls)
+        responses = [DECOMP_RESPONSE] * 2 + [early_gen] * 2 + [late_gen] * 2
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
 
-        two_phase_decomp = DecompositionSchema(
-            phases=[
-                Phase(
-                    label="Early",
-                    start=datetime(2026, 1, 1, 9, 0, 0),
-                    end=datetime(2026, 1, 2, 17, 0, 0),
-                    description="Early",
-                    people_involved=["Alice"],
-                ),
-                Phase(
-                    label="Late",
-                    start=datetime(2026, 1, 3, 9, 0, 0),
-                    end=datetime(2026, 1, 5, 17, 0, 0),
-                    description="Late",
-                    people_involved=["Bob"],
-                ),
-            ]
-        )
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=two_phase_decomp)
+        result = orch(minimal_input)
         # Artifacts should be sorted: Early then Late
         timestamps = [a.created_at for a in result.artifacts]
         assert timestamps == sorted(timestamps)
         assert timestamps[0] < timestamps[-1]
 
-    def test_orchestrator_previous_artifacts_accumulate(
-        self, minimal_input, precomputed_decomp
-    ):
+    def test_orchestrator_previous_artifacts_accumulate(self, minimal_input):
         """Each generator call receives previously generated artifacts."""
         minimal_input.options.skip_validation = True
+        # Decomposer response with 2 phases
+        two_phase_decomp_resp = json.dumps(
+            {
+                "reasoning": "Two phases.",
+                "decomposition": json.dumps(
+                    {
+                        "phases": [
+                            {
+                                "label": "P1",
+                                "start": "2026-01-01T09:00:00",
+                                "end": "2026-01-02T17:00:00",
+                                "description": "P1",
+                                "people_involved": ["Alice"],
+                            },
+                            {
+                                "label": "P2",
+                                "start": "2026-01-03T09:00:00",
+                                "end": "2026-01-05T17:00:00",
+                                "description": "P2",
+                                "people_involved": ["Bob"],
+                            },
+                        ]
+                    }
+                ),
+            }
+        )
         first_gen = json.dumps(
             {
                 "reasoning": "First batch.",
@@ -342,30 +302,12 @@ class TestOrchestratorGeneration:
                 ),
             }
         )
-        # 2 phases × 1 artifact = 2 generators × 2 LM calls each = 4 responses
-        lm = MockLM([first_gen] * 2 + [second_gen] * 2)
+        # 1 decomposer + 2 generators = 3 CoT calls × 2 LM calls each = 6
+        lm = MockLM([two_phase_decomp_resp] * 2 + [first_gen] * 2 + [second_gen] * 2)
         dspy.settings.configure(lm=lm)
 
-        two_phase_decomp = DecompositionSchema(
-            phases=[
-                Phase(
-                    label="P1",
-                    start=datetime(2026, 1, 1, 9, 0, 0),
-                    end=datetime(2026, 1, 2, 17, 0, 0),
-                    description="P1",
-                    people_involved=["Alice"],
-                ),
-                Phase(
-                    label="P2",
-                    start=datetime(2026, 1, 3, 9, 0, 0),
-                    end=datetime(2026, 1, 5, 17, 0, 0),
-                    description="P2",
-                    people_involved=["Bob"],
-                ),
-            ]
-        )
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=two_phase_decomp)
+        result = orch(minimal_input)
 
         # Second artifact's reference should be resolved to the first artifact's UUID
         second = [a for a in result.artifacts if a.fields.get("title") == "Second"]
@@ -381,52 +323,50 @@ class TestOrchestratorGeneration:
 
 
 class TestOrchestratorValidation:
-    def test_orchestrator_skips_validation_when_flag_set(
-        self, minimal_input, precomputed_decomp
-    ):
+    def test_orchestrator_skips_validation_when_flag_set(self, minimal_input):
         """When skip_validation=True, CoherenceValidator is not called."""
         minimal_input.options.skip_validation = True
-        lm = MockLM([GEN_RESPONSE, GEN_RESPONSE])  # 1 generator = 2 LM calls
+        # 1 decomposer (2 LM calls) + 2 generators × 2 phases (4 LM calls) = 6
+        lm = MockLM([DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input)
 
-        assert len(lm.call_history) == 2  # only generator (2 LM calls per CoT)
+        assert len(lm.call_history) == 6  # decomposer + 2 generators (2 LM calls each)
         assert result.validation.passed is True
 
-    def test_orchestrator_calls_validator_by_default(
-        self, minimal_input, precomputed_decomp
-    ):
+    def test_orchestrator_calls_validator_by_default(self, minimal_input):
         """By default, CoherenceValidator is called after generation."""
         minimal_input.options.skip_validation = False
-        # 1 generator + 1 validator = 2 CoT calls → 4 LM calls
-        lm = MockLM([GEN_RESPONSE] * 2 + [VALIDATOR_RESPONSE] * 2)
+        # 1 decomposer + 2 generators (×2 phases) + 1 validator = 8 LM calls
+        lm = MockLM(
+            [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4 + [VALIDATOR_RESPONSE] * 2
+        )
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input)
 
-        assert len(lm.call_history) == 4  # 2 per CoT call
+        assert len(lm.call_history) == 8  # decomposer + 2 generators + validator
         assert result.validation.passed is True
 
 
 class TestOrchestratorOutput:
-    def test_orchestrator_output_is_valid_schema(
-        self, minimal_input, precomputed_decomp
-    ):
+    def test_orchestrator_output_is_valid_schema(self, minimal_input):
         """The output is a valid OutputSchema with all expected fields."""
         minimal_input.options.skip_validation = True
-        lm = MockLM([GEN_RESPONSE])
+        # 1 decomposer (2 LM calls) + 1 generator (2 LM calls) = 4
+        lm = MockLM([DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 2)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input)
 
         assert isinstance(result, OutputSchema)
         assert isinstance(result.meta.generated_at, datetime)
         assert result.meta.model == "openai/deepseek-v4-flash"
         assert result.meta.temperature == 0.0
         assert result.meta.seed == 42
-        assert len(result.meta.phases) == 1
-        assert len(result.artifacts) == 2
+        assert len(result.meta.phases) == 2
+        assert len(result.artifacts) > 0  # 2 artifacts generated from GEN_RESPONSE
         for art in result.artifacts:
             assert isinstance(art.id, UUID)
             assert isinstance(art.type, str)

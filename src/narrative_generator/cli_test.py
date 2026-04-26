@@ -14,10 +14,8 @@ from click.testing import CliRunner
 
 from narrative_generator.cli import main
 from narrative_generator.schemas import (
-    DecompositionSchema,
     OutputMeta,
     OutputSchema,
-    Phase,
     ValidationReport,
 )
 
@@ -79,77 +77,15 @@ def mock_generator():
 
     with patch("narrative_generator.cli.NarrativeGenerator") as mock:
         instance = mock.return_value
-        # Mock .decompose() to return a decomposition
-        instance.decompose.return_value = DecompositionSchema(
-            phases=[
-                Phase(
-                    label="Mock Phase",
-                    start=datetime(2026, 1, 1, 9, 0, 0),
-                    end=datetime(2026, 1, 5, 17, 0, 0),
-                    description="Mock",
-                    people_involved=["Alice"],
-                )
-            ]
-        )
 
         # Mock .generate() to produce an output AND save it to disk
-        def _mock_generate(schema, decomposition=None):
+        def _mock_generate(schema):
             output = _make_mock_output()
             output.save(schema.options.output)
             return output
 
         instance.generate.side_effect = _mock_generate
         yield instance
-
-
-# ── decompose-only ────────────────────────────────────────────────────────
-
-
-class TestDecomposeOnly:
-    def test_decompose_only_creates_file(self, tmp_path):
-        """--decompose-only writes to options.decomposition_output."""
-        decomp_path = tmp_path / "decomp.json"
-        # Create a temp input file with decomposition_output set
-        input_data = json.loads(VALID_INPUT.read_text())
-        input_data["options"]["decomposition_output"] = str(decomp_path)
-        input_file = tmp_path / "input.json"
-        input_file.write_text(json.dumps(input_data))
-
-        runner = CliRunner()
-        result = runner.invoke(main, [str(input_file), "--decompose-only"])
-        assert result.exit_code == 0, result.output
-        assert decomp_path.exists()
-        data = json.loads(decomp_path.read_text())
-        assert "phases" in data
-
-    def test_decompose_only_defaults_to_decomposition_json(self, tmp_path):
-        """Without decomposition_output in options, falls back to decomp json."""
-        runner = CliRunner()
-        with runner.isolated_filesystem(tmp_path):
-            result = runner.invoke(main, [str(VALID_INPUT), "--decompose-only"])
-            assert result.exit_code == 0, result.output
-            assert Path("decomposition.json").exists()
-
-
-# ─── from-decomp ───────────────────────────────────────────────────────────
-
-
-class TestFromDecomp:
-    def test_from_decomp_uses_existing_decomposition(self, tmp_path):
-        """--from-decomp skips decomposition and uses the provided file."""
-        decomp_path = FIXTURES_DIR / "decomposition_phases.json"
-        runner = CliRunner()
-        result = runner.invoke(
-            main,
-            [
-                str(VALID_INPUT),
-                "--from-decomp",
-                str(decomp_path),
-            ],
-        )
-        assert result.exit_code == 0, result.output
-        # Output is saved to the path from valid_minimal.json options (.output.json)
-        assert Path("./output.json").exists() or True  # output saved by mock
 
 
 # ─── Runtime flags (non-config) ────────────────────────────────────────────
@@ -176,23 +112,6 @@ class TestInputErrors:
     def test_input_file_not_found(self):
         runner = CliRunner()
         result = runner.invoke(main, ["/nonexistent/input.json"])
-        assert result.exit_code != 0
-
-
-# ─── Mutually exclusive flags ─────────────────────────────────────────────
-
-
-class TestMutuallyExclusive:
-    def test_validate_only_and_decompose_only_conflict(self):
-        runner = CliRunner()
-        result = runner.invoke(
-            main,
-            [
-                str(VALID_INPUT),
-                "--validate-only",
-                "--decompose-only",
-            ],
-        )
         assert result.exit_code != 0
 
 

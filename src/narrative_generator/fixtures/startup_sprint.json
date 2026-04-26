@@ -92,7 +92,6 @@
     "seed": 42,
     "model": "openai/deepseek-v4-flash",
     "output": "./startup_output.json",
-    "decomposition_output": "./startup_decomposition.json",
     "skip_validation": false
   }
 }

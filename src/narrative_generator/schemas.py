@@ -89,10 +89,6 @@ class Options(BaseModel):
     output: Path = Field(
         default=Path("./output.json"), description="Path for output JSON"
     )
-    decomposition_output: Path | None = Field(
-        default=None,
-        description="Path to save/load decomposition JSON",
-    )
     skip_validation: bool = Field(
         default=False,
         description="Skip the CoherenceValidator pass",

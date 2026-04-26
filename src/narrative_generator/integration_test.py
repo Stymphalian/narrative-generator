@@ -1,6 +1,6 @@
 """Integration tests with real DeepSeek LM.
 
-These tests require ``DEEPSEEK_API_KEY`` to be set in the environment.
+These tests require ``API_KEY`` to be set in the environment.
 They are skipped automatically when the key is unavailable (e.g. in CI).
 
 Output is cached at the class level to avoid redundant generation calls.
@@ -16,11 +16,9 @@ import pytest
 
 from narrative_generator.generator import (
     NarrativeGenerator,
-    load_decomposition,
     validate_input,
 )
 from narrative_generator.schemas import (
-    DecompositionSchema,
     OutputSchema,
 )
 
@@ -28,16 +26,13 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 integration = pytest.mark.integration
 skip_no_key = pytest.mark.skipif(
-    not os.environ.get("DEEPSEEK_API_KEY"),
-    reason=(
-        "DEEPSEEK_API_KEY not set — set it or use "
-        "`DEEPSEEK_API_KEY=... pytest -m integration`"
-    ),
+    not os.environ.get("API_KEY"),
+    reason=("API_KEY not set — set it or use " "`API_KEY=... pytest -m integration`"),
 )
 
 MODEL = os.environ.get("NARRATIVE_MODEL", "openai/deepseek-v4-flash")
 API_BASE = os.environ.get("API_BASE", "https://api.deepseek.com")
-API_KEY= os.environ.get("DEEPSEEK_API_KEY", "sk-placeholder")
+API_KEY = os.environ.get("API_KEY", "sk-placeholder")
 
 
 def _gen() -> NarrativeGenerator:
@@ -122,94 +117,6 @@ class TestFantasyQuestFullPipeline:
     def test_artifacts_have_uuids(self, fantasy_quest_output):
         for art in fantasy_quest_output.artifacts:
             assert isinstance(art.id, UUID)
-
-
-# ── Decompose only ──────────────────────────────────────────────────────────
-
-
-@integration
-@skip_no_key
-class TestDecomposeOnlyIntegration:
-    """Decomposition tests — generate decomposition once."""
-
-    @pytest.fixture(scope="class")
-    def startup_schema(self):
-        return validate_input(FIXTURES_DIR / "startup_sprint.json")
-
-    @pytest.fixture(scope="class")
-    def startup_decomp(self, startup_schema):
-        gen = _gen()
-        return gen.decompose(startup_schema)
-
-    def test_decompose_returns_phases(self, startup_decomp):
-        assert isinstance(startup_decomp, DecompositionSchema)
-        assert len(startup_decomp.phases) >= 1
-
-    def test_phases_within_timeframe(self, startup_schema, startup_decomp):
-        for phase in startup_decomp.phases:
-            assert (
-                startup_schema.timeframe.start <= phase.start
-            ), f"{phase.label} starts before overall timeframe"
-            assert (
-                phase.end <= startup_schema.timeframe.end
-            ), f"{phase.label} ends after overall timeframe"
-
-    def test_people_involved_are_valid(self, startup_schema, startup_decomp):
-        people_names = {p.name for p in startup_schema.people}
-        for phase in startup_decomp.phases:
-            for person in phase.people_involved:
-                assert (
-                    person in people_names
-                ), f"{person!r} in phase {phase.label!r} is not a known person"
-
-
-# ── Decomposition round-trip ────────────────────────────────────────────────
-
-
-@integration
-@skip_no_key
-class TestDecompositionRoundtrip:
-    """Decompose, save, edit, load, generate — single generation at the end."""
-
-    @pytest.fixture(scope="class")
-    def roundtrip_result(self, tmp_path_factory):
-        tmp = tmp_path_factory.mktemp("roundtrip")
-        gen = _gen()
-        schema = validate_input(FIXTURES_DIR / "valid_minimal.json")
-
-        # Step 1: Decompose
-        decomp = gen.decompose(schema)
-        assert len(decomp.phases) >= 1
-
-        # Step 2: Save and edit
-        decomp_path = tmp / "decomp.json"
-        with open(decomp_path, "w") as f:
-            f.write(decomp.model_dump_json(indent=2))
-
-        edited = load_decomposition(decomp_path)
-        original_label = edited.phases[0].label
-        edited.phases[0].label = f"EDITED: {original_label}"
-
-        edited_path = tmp / "decomp_edited.json"
-        with open(edited_path, "w") as f:
-            f.write(edited.model_dump_json(indent=2))
-
-        # Step 3: Generate using edited decomposition
-        return gen.generate(
-            schema,
-            decomposition=load_decomposition(edited_path),
-            output_path=tmp / "roundtrip_output.json",
-        )
-
-    def test_output_is_valid(self, roundtrip_result):
-        assert isinstance(roundtrip_result, OutputSchema)
-        assert len(roundtrip_result.artifacts) > 0
-
-    def test_edited_label_present(self, roundtrip_result):
-        phase_labels = [p.label for p in roundtrip_result.meta.phases]
-        assert any(
-            "EDITED:" in label for label in phase_labels
-        ), f"Expected edited label in {phase_labels}"
 
 
 # ── Determinism ─────────────────────────────────────────────────────────────

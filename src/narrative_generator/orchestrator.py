@@ -169,31 +169,9 @@ class NarrativeOrchestrator(dspy.Module):
     def forward(
         self,
         input_data: InputSchema,
-        decomposition: DecompositionSchema | dict | None = None,
-        decompose_only: bool = False,
     ) -> OutputSchema:
-        # ── 1. Resolve decomposition ─────────────────────────────────────
-        if decomposition is None:
-            phases = self._decompose(input_data)
-        elif isinstance(decomposition, dict):
-            phases = DecompositionSchema.model_validate(decomposition).phases
-        else:
-            phases = decomposition.phases
-
-        # ── 1.5 Decompose-only early exit ──────────────────────────────
-        if decompose_only:
-            meta = OutputMeta(
-                generated_at=datetime.now(timezone.utc),
-                model=input_data.options.model,
-                temperature=input_data.options.temperature,
-                seed=input_data.options.seed,
-                phases=phases,
-            )
-            return OutputSchema(
-                meta=meta,
-                artifacts=[],
-                validation=ValidationReport(passed=True),
-            )
+        # ── 1. Decompose ────────────────────────────────────────────────
+        phases = self._decompose(input_data)
 
         # ── 2. Per‑phase generation ──────────────────────────────────────
         all_raw: list[dict] = []
