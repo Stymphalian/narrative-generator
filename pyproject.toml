@@ -36,4 +36,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["src"]
+markers = [
+    "integration: calls the real DeepSeek LLM. Only runs when explicitly invoked with `pytest -m integration`. Requires DEEPSEEK_API_KEY.",
+]
+addopts = "-m 'not integration'"
 

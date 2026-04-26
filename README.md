@@ -2,6 +2,28 @@
 
 LLM-based story generation using [DSPy](https://github.com/stanfordnlp/dspy).
 
+
+## Calling the CLI
+```bash
+uv run python -m narrative_generator.cli src/narrative_generator/fixtures/fantasy_quest.json
+```
+
+## Testing Commands
+
+```bash
+# Run all unit tests
+uv run pytest src
+
+# Run integration tests (requires DEEPSEEK_API_KEY)
+uv run pytest src -m integration -v
+
+# Run a specific integration test class
+uv run pytest src -m integration -k "TestStartupSprintFullPipeline" -v
+
+# Run a single test by node ID
+uv run pytest src/narrative_generator/integration_test.py::TestStartupSprintFullPipeline::test_output_schema_valid -v
+```
+
 ## Setup
 
 ```bash
@@ -23,4 +45,6 @@ uv run pyright .                  # type check
 ```bash
 .pi/container/pi-docker.sh        # launch pi in Docker (alias: jpi)
 .pi/container/pi-docker.sh <args> # pass args through (e.g. --provider openai ...)
+docker exec -it pi-agent /usr/local/bin/docker-entrypoint.sh bash # Open a new bash session
+npx --prefix .pi pi               # Run the pi coding agent
 ```
