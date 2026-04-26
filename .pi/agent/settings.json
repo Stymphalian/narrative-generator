@@ -1,7 +1,8 @@
 {
   "lastChangelogVersion": "0.70.2",
   "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-v4-flash",
+  "defaultModel": "deepseek-v4-pro",
   "quietStartup": false,
-  "enableInstallTelemetry": false
+  "enableInstallTelemetry": false,
+  "defaultThinkingLevel": "high"
 }

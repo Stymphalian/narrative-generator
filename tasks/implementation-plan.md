@@ -1,0 +1,473 @@
+# Implementation Plan — Narrative Artifact Generator
+
+> **Living document** — mark each task `[x]` as it's completed. Update this file after every phase commit.
+>
+> **Method**: TDD (tests first → 🔴 red, then impl → 🟢 green). One commit per phase.
+> Tests are co-located with source: `foo.py` ↔ `foo_test.py`.
+>
+> ⚠️ **After each phase is completed and before committing**, pause and ask for verification. Do not continue to the next phase until confirmed.
+
+---
+
+## Dependencies
+
+```
+Phase 1 (scaffold)
+  ↓
+Phase 2 (fixtures)
+  ↓
+Phase 3 (schemas) ──────────────────────┐
+  ↓                                    │
+Phase 4 (constraints)  ← needs 3       │
+  ↓                                    │
+Phase 5 (post-process) ← needs 3,4     │
+  ↓                                    │
+Phase 6 (signatures)   ← needs 3       │
+  ↓                                    │
+Phase 7 (orchestrator) ← needs 5,6     │
+  ↓                                    │
+Phase 8 (generator)    ← needs 7       │
+  ↓                                    │
+Phase 9 (CLI)          ← needs 8       │
+  ↓                                    │
+Phase 10 (integration) ← needs 9       │
+  ↓                                    │
+Phase 11 (docs)
+```
+
+---
+
+## Phase 1 — Project Scaffolding
+
+**Goal**: directory structure, dependencies, empty init files.
+
+- [ ] Update `pyproject.toml` — add `pydantic>=2.0`, `click>=8.0` to dependencies; `pytest>=8.0` to dev deps; `[project.scripts] narrative-gen = "narrative_generator.cli:main"`; `[tool.pytest.ini_options] testpaths = ["src"]`
+- [ ] Create `src/narrative_generator/__init__.py` (empty)
+- [ ] Create `src/narrative_generator/conftest.py` (empty)
+- [ ] Create `src/narrative_generator/fixtures/` directory
+- [ ] Create `examples/` directory
+- [ ] Create `docs/` directory
+- [ ] Run `pip install -e ".[dev]"` — succeeds
+- [ ] Run `python -c "import narrative_generator"` — no error
+
+**Commit**: `chore: scaffold project structure, update dependencies`
+
+---
+
+## Phase 2 — JSON Fixtures & Examples
+
+**Goal**: all test fixture JSON files, exactly matching spec examples plus edge cases.
+
+### Fixtures to create (`src/narrative_generator/fixtures/`)
+
+- [ ] `startup_sprint.json` — exact copy of spec §7a
+- [ ] `fantasy_quest.json` — exact copy of spec §7b
+- [ ] `valid_minimal.json` — 1 person, 1 artifact, 1-paragraph narrative, no decomposition
+- [ ] `valid_no_decomp.json` — valid input, `decomposition: null`
+- [ ] `valid_with_decomp.json` — valid input with inline decomposition JSON
+- [ ] `valid_all_field_types.json` — artifact using every type token from spec §1a
+- [ ] `valid_no_constraints.json` — artifact with `constraints: {}`
+- [ ] `valid_no_options.json` — `options` key entirely omitted
+- [ ] `invalid_missing_people.json` — no `people` key
+- [ ] `invalid_missing_narrative.json` — no `narrative` key
+- [ ] `invalid_bad_type.json` — `people` is a string, not array
+- [ ] `invalid_constraint_name.json` — artifact references unknown constraint
+- [ ] `decomposition_phases.json` — standalone decomposition (for round-trip tests)
+
+### Examples to create (`examples/`)
+
+- [ ] `startup_sprint.json` — same as fixture
+- [ ] `fantasy_quest.json` — same as fixture
+
+### Test (🔴 write first, then ✅)
+
+- [ ] `fixtures_test.py` — `test_all_fixtures_are_valid_json()`, `test_startup_sprint_matches_spec()`, `test_fantasy_quest_matches_spec()`
+
+**Commit**: `test: add JSON test fixtures and examples`
+
+---
+
+## Phase 3 — Pydantic Schemas
+
+**Goal**: all Pydantic models for input validation, output serialisation, decomposition.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/schemas.py` | Create — all models below |
+| `src/narrative_generator/schemas_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export all public schema classes |
+
+### Models to implement
+
+- `Person` — name, title, description, relationships: list[str]
+- `Timeframe` — start: datetime, end: datetime, validator: start < end
+- `GenerationHints` — count: str (default `"len_people"`), ordering: Literal["sequential","interleaved","random"] (default `"interleaved"`)
+- `ArtifactDefinition` — name: str (PascalCase), fields: dict[str,str], constraints: dict (default `{}`), generation_hints: GenerationHints (default factory)
+- `Options` — temperature: float (0–1, default 0.7), seed: int|None (default None), model: str (default `"openai/deepseek-v4-flash"`), output: Path (default `"./output.json"`), decomposition_output: Path|None (default None), skip_validation: bool (default False)
+- `InputSchema` — people: list[Person] (min 1), timeframe: Timeframe, narrative: str (min 1), decomposition: dict|None (default None), artifacts: list[ArtifactDefinition] (min 1), options: Options (default factory)
+- `Phase` — label, start, end: datetime, description, people_involved: list[str]
+- `DecompositionSchema` — phases: list[Phase] (min 1)
+- `ConstraintViolation` — artifact_id, field, constraint, value: Any, severity: str
+- `ArtifactInstance` — type, id: UUID, created_at: datetime, fields: dict, references: list[str] (default `[]`)
+- `ValidationReport` — passed: bool, constraint_violations: list[ConstraintViolation], coherence_changes: list[str], warnings: list[str]
+- `OutputMeta` — generated_at: datetime, model, temperature, seed: int|None, phases: list[Phase]
+- `OutputSchema` — meta: OutputMeta, artifacts: list[ArtifactInstance], validation: ValidationReport
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_valid_input_from_fixture` — `InputSchema.model_validate(startup_sprint)` passes
+- [ ] `test_missing_people_raises` — ValidationError
+- [ ] `test_missing_narrative_raises` — ValidationError
+- [ ] `test_empty_people_raises` — `people: []`
+- [ ] `test_empty_artifacts_raises` — `artifacts: []`
+- [ ] `test_timeframe_end_before_start_raises`
+- [ ] `test_temperature_out_of_range_raises` — 2.0, -0.5
+- [ ] `test_invalid_ordering_hint_raises`
+- [ ] `test_defaults_are_populated` — omit options/constraints/hints → defaults
+- [ ] `test_decomposition_schema_valid` — load `decomposition_phases.json`
+- [ ] `test_decomposition_schema_empty_phases_raises`
+- [ ] `test_output_schema_valid`
+- [ ] `test_field_type_tokens_accepted` — all tokens from spec §1a
+- [ ] `test_all_valid_fixtures_validate` — parametrized over `fixtures/valid_*.json`
+
+**Commit**: `feat: implement Pydantic schemas for input, output, decomposition`
+
+---
+
+## Phase 4 — Named Constraint Checkers
+
+**Goal**: constraint registry + 6 built-in checkers from spec §1b.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/constraints.py` | Create |
+| `src/narrative_generator/constraints_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export `ConstraintContext`, `check_constraint`, `register_constraint`, `CONSTRAINT_CHECKERS` |
+
+### Implementation
+
+- `ConstraintContext` — dataclass: `people_names: set[str]`, `t_start: datetime`, `t_end: datetime`
+- `CONSTRAINT_CHECKERS: dict[str, Callable]` — registry
+- Built-ins: `must_be_person`, `must_be_person_list`, `must_be_person_or_null`, `within_timeframe`, `non_empty`, `uuid`
+- `check_constraint(name, value, ctx) → bool`
+- `register_constraint(name, fn) → None`
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_must_be_person_passes`
+- [ ] `test_must_be_person_fails`
+- [ ] `test_must_be_person_list_all_pass`
+- [ ] `test_must_be_person_list_one_fails`
+- [ ] `test_must_be_person_list_empty_passes`
+- [ ] `test_must_be_person_or_null_with_null`
+- [ ] `test_must_be_person_or_null_with_valid_person`
+- [ ] `test_must_be_person_or_null_with_invalid_person`
+- [ ] `test_within_timeframe_in_range`
+- [ ] `test_within_timeframe_before_start`
+- [ ] `test_within_timeframe_after_end`
+- [ ] `test_within_timeframe_exact_boundaries`
+- [ ] `test_non_empty_string`
+- [ ] `test_non_empty_empty_string_fails`
+- [ ] `test_non_empty_none_fails`
+- [ ] `test_non_empty_empty_list_fails`
+- [ ] `test_uuid_valid`
+- [ ] `test_uuid_invalid`
+- [ ] `test_constraint_context_creation`
+- [ ] `test_register_custom_constraint`
+- [ ] `test_unknown_constraint_name_raises`
+
+**Commit**: `feat: implement named constraint checkers`
+
+---
+
+## Phase 5 — Post-Processing Module
+
+**Goal**: UUID assignment, cross-reference resolution, constraint validation runner.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/post_process.py` | Create |
+| `src/narrative_generator/post_process_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export `PostProcessor` |
+
+### Implementation
+
+- `PostProcessor.__init__(input_schema: InputSchema)`
+- `.assign_uuids(artifacts: list[dict]) → list[dict]` — add `id` with uuid4
+- `.resolve_references(artifacts: list[dict]) → list[dict]` — named mentions → UUIDs (case-insensitive substring match on titles/names; unmatched → warning)
+- `.validate_constraints(artifacts: list[dict]) → list[ConstraintViolation]` — for each artifact field with a constraint, run checker; collect violations
+- `.process(artifacts: list[dict], phase: Phase) → tuple[list[ArtifactInstance], list[ConstraintViolation]]` — full pipeline: assign UUIDs, set created_at from phase, resolve references, validate constraints
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_assign_uuids_adds_id_field`
+- [ ] `test_assign_uuids_does_not_overwrite_existing_id`
+- [ ] `test_assign_uuids_all_unique` — 100 artifacts
+- [ ] `test_resolve_references_exact_match`
+- [ ] `test_resolve_references_case_insensitive`
+- [ ] `test_resolve_references_no_match_emits_warning`
+- [ ] `test_resolve_references_multiple_matches_first_wins`
+- [ ] `test_validate_constraints_must_be_person_violation`
+- [ ] `test_validate_constraints_within_timeframe_violation`
+- [ ] `test_validate_constraints_no_constraints_defined` — empty constraints → no violations
+- [ ] `test_validate_constraints_field_not_in_schema`
+- [ ] `test_process_full_pipeline`
+- [ ] `test_process_created_at_from_phase`
+- [ ] `test_validate_constraints_uuid_constraint`
+
+**Commit**: `feat: implement post-processing (UUIDs, references, constraint runner)`
+
+---
+
+## Phase 6 — DSPy Signatures
+
+**Goal**: three DSPy Signatures from spec §2b–§2e.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/signatures.py` | Create |
+| `src/narrative_generator/signatures_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export all three signatures |
+
+### Implementation
+
+- `NarrativeDecomposer(dspy.Signature)` — inputs: narrative, timeframe_start, timeframe_end, people, artifact_definitions (all str); output: decomposition (str → JSON)
+- `ArtifactGenerator(dspy.Signature)` — inputs: phase_label, phase_description, phase_start, phase_end, people_involved, artifact_name, field_schema, generation_hints, previous_artifacts (all str); output: new_artifacts (str → JSON array)
+- `CoherenceValidator(dspy.Signature)` — inputs: narrative, timeframe_start, timeframe_end, people_json, artifacts_json, constraint_warnings (all str); outputs: corrected_artifacts (str → JSON), validation_summary (str)
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_narrative_decomposer_signature_has_correct_fields`
+- [ ] `test_artifact_generator_signature_has_correct_fields`
+- [ ] `test_coherence_validator_signature_has_correct_fields`
+- [ ] `test_decomposer_with_mocked_lm` — mock LM, ChainOfThought produces parseable JSON
+- [ ] `test_generator_with_mocked_lm` — mock LM, verify output JSON structure
+- [ ] `test_generator_count_hint` — count="3" → 3 artifacts
+- [ ] `test_generator_ordering_sequential`
+- [ ] `test_generator_ordering_interleaved`
+- [ ] `test_generator_field_types_preserved` — str, int, datetime, list[str], etc.
+- [ ] `test_validator_with_mocked_lm`
+- [ ] `test_generator_receives_previous_artifacts`
+
+**Commit**: `feat: implement DSPy signatures`
+
+---
+
+## Phase 7 — Orchestrator DSPy Module
+
+**Goal**: `NarrativeOrchestrator` — wires decomposition → generation → post-processing → validation.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/orchestrator.py` | Create |
+| `src/narrative_generator/orchestrator_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export `NarrativeOrchestrator` |
+
+### Implementation
+
+- `NarrativeOrchestrator(dspy.Module)` — wraps `ChainOfThought(NarrativeDecomposer)`, `ChainOfThought(ArtifactGenerator)`, `ChainOfThought(CoherenceValidator)`
+- `forward(input_data, decomposition=None)`:
+  1. Decompose (or use provided)
+  2. For each phase (chronological) × each artifact type → call generator with accumulated `previous_artifacts`, then post-process
+  3. Sort all artifacts by `created_at`
+  4. If not skip_validation → call validator
+  5. Return `OutputSchema`
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_orchestrator_uses_provided_decomposition`
+- [ ] `test_orchestrator_decomposes_when_null`
+- [ ] `test_orchestrator_generates_per_phase` — 2 phases × 2 artifact types = 4 generator calls
+- [ ] `test_orchestrator_sorts_by_created_at`
+- [ ] `test_orchestrator_skips_validation_when_flag_set`
+- [ ] `test_orchestrator_calls_validator_by_default`
+- [ ] `test_orchestrator_previous_artifacts_accumulate`
+- [ ] `test_orchestrator_output_is_valid_schema`
+- [ ] `test_orchestrator_with_mocked_lm_end_to_end` — mock all 3 LMs
+- [ ] `test_orchestrator_count_hint_evaluated` — `len_people * 3` with 5 people = 15
+
+**Commit**: `feat: implement NarrativeOrchestrator DSPy module`
+
+---
+
+## Phase 8 — Generator Public API
+
+**Goal**: `NarrativeGenerator` class + standalone helpers from spec §4.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/generator.py` | Create |
+| `src/narrative_generator/generator_test.py` | Create — tests first |
+| `src/narrative_generator/__init__.py` | Edit — export `NarrativeGenerator`, `validate_input`, `load_decomposition` |
+
+### Implementation
+
+- `NarrativeGenerator.__init__(model, temperature, seed)` — configure DSPy LM (api_key from `DEEPSEEK_API_KEY` env, api_base `https://api.deepseek.com`), call `dspy.configure(lm=lm)`, create `NarrativeOrchestrator`
+- `.generate(input_data: dict|InputSchema, decomposition=None) → OutputSchema`
+- `.decompose(input_data: dict|InputSchema) → DecompositionSchema`
+- `validate_input(path) → InputSchema`
+- `load_decomposition(path) → DecompositionSchema`
+- `OutputSchema.save(path)` — serialize to JSON
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_generator_init_configures_lm`
+- [ ] `test_generate_accepts_dict`
+- [ ] `test_generate_accepts_input_schema`
+- [ ] `test_generate_with_decomposition`
+- [ ] `test_decompose_returns_decomposition_schema`
+- [ ] `test_validate_input_valid_file`
+- [ ] `test_validate_input_invalid_file_raises`
+- [ ] `test_load_decomposition_valid_file`
+- [ ] `test_load_decomposition_invalid_file_raises`
+- [ ] `test_temperature_and_seed_passed_to_lm`
+- [ ] `test_output_save_writes_json`
+
+**Commit**: `feat: implement NarrativeGenerator public API`
+
+---
+
+## Phase 9 — CLI
+
+**Goal**: Click CLI from spec §5.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/cli.py` | Create |
+| `src/narrative_generator/cli_test.py` | Create — tests first |
+
+### Implementation
+
+- `@click.command()` with flags: `-o/--output`, `-d/--decomp`, `-m/--model`, `-t/--temperature`, `-s/--seed`, `--validate-only`, `--decompose-only`, `--from-decomp`, `--skip-validation`, `--verbose`
+- Logic: load input → apply CLI overrides → dispatch to validate/decompose/generate → save output
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_cli_help`
+- [ ] `test_validate_only_valid` — exits 0
+- [ ] `test_validate_only_invalid` — exits non-zero
+- [ ] `test_decompose_only` — `-d decomp.json` creates file
+- [ ] `test_from_decomp`
+- [ ] `test_output_flag` — `-o custom.json`
+- [ ] `test_model_flag`
+- [ ] `test_temperature_flag`
+- [ ] `test_seed_flag`
+- [ ] `test_skip_validation_flag`
+- [ ] `test_verbose_flag` — prints progress
+- [ ] `test_missing_input_file`
+- [ ] `test_input_file_not_found`
+- [ ] `test_mutually_exclusive_flags` — `--validate-only` + `--decompose-only` → error
+- [ ] `test_cli_saves_output` — mocked generator
+- [ ] `test_cli_decomp_roundtrip`
+
+**Commit**: `feat: implement Click CLI`
+
+---
+
+## Phase 10 — Integration Tests (real LLM)
+
+**Goal**: end-to-end with real DeepSeek LM. Structural assertions only. Skippable in CI.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `src/narrative_generator/integration_test.py` | Create |
+
+### Tests (🔴 write first, then ✅)
+
+- [ ] `test_startup_sprint_full_pipeline` — valid OutputSchema, artifacts exist, phases non-empty, references are UUIDs
+- [ ] `test_fantasy_quest_full_pipeline` — same structural checks
+- [ ] `test_decompose_only_integration` — phases in timeframe, people_involved valid
+- [ ] `test_decomposition_roundtrip` — decompose → edit → generate
+- [ ] `test_deterministic_output` — temp=0.0, seed=42, two runs → identical
+- [ ] `test_artifact_counts_match_hints` — approximate count check
+- [ ] `test_people_assignments_valid` — person refs are real names
+- [ ] `test_datetimes_within_timeframe` — all created_at + datetime fields in range
+- [ ] `test_cross_references_resolved` — refs are UUIDs, not raw strings
+
+> Requires `DEEPSEEK_API_KEY`. Use `pytest.mark.skipif` when unavailable.
+
+**Commit**: `test: add integration tests with real LLM`
+
+---
+
+## Phase 11 — Documentation
+
+**Goal**: README, usage guide, final polish.
+
+### Files
+
+| File | Action |
+|------|--------|
+| `docs/usage.md` | Create — usage guide with both examples |
+| `README.md` | Edit — overview, install, quickstart, API, CLI reference |
+| `src/narrative_generator/__init__.py` | Edit — final docstring, complete exports |
+| `pyproject.toml` | Edit — final metadata (description, classifiers) |
+
+- [ ] `README.md` — installation, quickstart, API + CLI reference
+- [ ] `docs/usage.md` — detailed walkthrough of both example inputs
+- [ ] All public APIs have docstrings
+- [ ] `narrative-gen --help` is complete
+
+**Commit**: `docs: add README and usage documentation`
+
+---
+
+## File Manifest
+
+```
+src/narrative_generator/
+├── __init__.py              # P1 (create), P3–P8 (edit exports)
+├── conftest.py              # P1 (create)
+├── schemas.py               # P3
+├── schemas_test.py          # P3
+├── constraints.py           # P4
+├── constraints_test.py      # P4
+├── post_process.py          # P5
+├── post_process_test.py     # P5
+├── signatures.py            # P6
+├── signatures_test.py       # P6
+├── orchestrator.py          # P7
+├── orchestrator_test.py     # P7
+├── generator.py             # P8
+├── generator_test.py        # P8
+├── cli.py                   # P9
+├── cli_test.py              # P9
+├── integration_test.py      # P10
+├── fixtures/
+│   ├── startup_sprint.json          # P2
+│   ├── fantasy_quest.json           # P2
+│   ├── valid_minimal.json           # P2
+│   ├── valid_no_decomp.json         # P2
+│   ├── valid_with_decomp.json       # P2
+│   ├── valid_all_field_types.json   # P2
+│   ├── valid_no_constraints.json    # P2
+│   ├── valid_no_options.json        # P2
+│   ├── invalid_missing_people.json  # P2
+│   ├── invalid_missing_narrative.json # P2
+│   ├── invalid_bad_type.json        # P2
+│   ├── invalid_constraint_name.json # P2
+│   └── decomposition_phases.json    # P2
+examples/
+├── startup_sprint.json      # P2
+└── fantasy_quest.json       # P2
+docs/
+└── usage.md                 # P11
+pyproject.toml               # P1 (edit deps+scripts), P11 (metadata)
+README.md                    # P11 (edit)
+```
