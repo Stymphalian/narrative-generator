@@ -6,13 +6,13 @@
       "type": "shell",
       "command": "uv",
       "args": ["run", "black", "."],
-      "group": {
-        "kind": "build",
-        "isDefault": false
-      },
+      // "group": {
+      //   "kind": "build",
+      //   "isDefault": false
+      // },
       "problemMatcher": [],
       "presentation": {
-        "reveal": "always",
+        "reveal": "silent",
         "panel": "dedicated"
       }
     },
@@ -21,10 +21,10 @@
       "type": "shell",
       "command": "uv",
       "args": ["run", "flake8", "."],
-      "group": {
-        "kind": "test",
-        "isDefault": false
-      },
+      // "group": {
+      //   "kind": "test",
+      //   "isDefault": false
+      // },
       "problemMatcher": {
         "owner": "python",
         "fileLocation": ["relative", "${workspaceFolder}"],
@@ -38,7 +38,7 @@
         }
       },
       "presentation": {
-        "reveal": "always",
+        "reveal": "silent",
         "panel": "dedicated"
       }
     },
@@ -47,10 +47,10 @@
       "type": "shell",
       "command": "uv",
       "args": ["run", "pyright", "."],
-      "group": {
-        "kind": "test",
-        "isDefault": false
-      },
+      // "group": {
+      //   "kind": "test",
+      //   "isDefault": false
+      // },
       "problemMatcher": {
         "owner": "python",
         "fileLocation": ["relative", "${workspaceFolder}"],
@@ -64,9 +64,23 @@
         }
       },
       "presentation": {
-        "reveal": "always",
+        "reveal": "silent",
         "panel": "dedicated"
       }
+    },
+    {
+      "label": "Check All (black → flake8 → pyright)",
+      "dependsOn": [
+        "Format (black)",
+        "Lint (flake8)",
+        "Type-check (pyright)"
+      ],
+      "dependsOrder": "sequence",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
     }
   ]
 }

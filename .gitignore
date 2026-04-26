@@ -4,6 +4,7 @@ venv
 .env
 .ai/
 __pycache__/
+.pytest_cache/
 *.py[cod]
 .pyright/
 *.egg-info
