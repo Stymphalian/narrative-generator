@@ -6,6 +6,10 @@ import json
 from datetime import datetime, timezone
 from uuid import UUID
 
+import structlog
+
+log = structlog.get_logger()
+
 import dspy
 
 from narrative_generator.post_process import PostProcessor
@@ -64,6 +68,7 @@ class NarrativeOrchestrator(dspy.Module):
         len_people = len(input_data.people)
 
         for phase in phases:
+            log.info(f"  Phase: {phase.label} ({len(phase.people_involved)} people)")
             for art_def in input_data.artifacts:
                 # Evaluate count hint
                 count_expr = art_def.generation_hints.count
@@ -72,23 +77,33 @@ class NarrativeOrchestrator(dspy.Module):
                 except Exception:
                     count = 1
 
+                log.info(f"    Generating {art_def.name} (count={count})...")
+
                 # Serialise previous artifacts as context for the LLM
                 prev_json = json.dumps(all_raw, default=str)
 
                 new_raw = self._generate(phase, art_def, count, prev_json)
 
                 if new_raw:
+                    log.info(f"    -> {len(new_raw)} {art_def.name}(s) generated")
                     # Assign UUIDs and created_at immediately
                     pp = PostProcessor(input_data)
                     new_raw = pp.assign_uuids(new_raw)
                     for art in new_raw:
                         art["created_at"] = phase.start
                     all_raw.extend(new_raw)
+                else:
+                    log.warning(f"    -> No {art_def.name}(s) generated")
 
         # ── 3. Global post-processing ────────────────────────────────────
+        log.info(f"  Post-processing {len(all_raw)} total artifacts...")
         pp = PostProcessor(input_data)
         all_raw = pp.resolve_references(all_raw)
         all_violations = pp.validate_constraints(all_raw)
+        if all_violations:
+            log.warning(f"  {len(all_violations)} constraint violation(s) found")
+        else:
+            log.info("  No constraint violations")
         all_artifacts = []
         for art in all_raw:
             all_artifacts.append(
@@ -138,11 +153,11 @@ class NarrativeOrchestrator(dspy.Module):
                         ArtifactInstance(**a) if isinstance(a, dict) else a
                         for a in corrected
                     ]
-                validation.validation_summary = summary
                 if summary:
+                    validation.warnings.append(summary)
                     validation.coherence_changes.append(summary)
-            except Exception:
-                pass  # Validation is best-effort
+            except Exception as e:
+                log.warning(f"  Validation skipped: {e}")
 
         # ── 5. Build output ──────────────────────────────────────────────
         meta = OutputMeta(

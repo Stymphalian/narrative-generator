@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import click
+import structlog
 
 from narrative_generator.generator import NarrativeGenerator, load_decomposition, validate_input
 
@@ -59,6 +60,17 @@ def main(
     except Exception as e:
         click.echo(f"Error validating input: {e}", err=True)
         sys.exit(1)
+
+    # ── Configure logging ─────────────────────────────────────────────
+    structlog.configure(
+        processors=[
+            structlog.dev.ConsoleRenderer() if verbose else structlog.dev.ConsoleRenderer(),
+        ],
+        wrapper_class=structlog.BoundLogger,
+        context_class=dict,
+        logger_factory=structlog.PrintLoggerFactory() if verbose else structlog.PrintLoggerFactory(),
+        cache_logger_on_first_use=True,
+    )
 
     if verbose:
         click.echo(f"Loaded input: {len(schema.people)} people, {len(schema.artifacts)} artifact types")
