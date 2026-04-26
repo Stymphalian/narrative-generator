@@ -367,22 +367,21 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_cli_help`
-- [ ] `test_validate_only_valid` — exits 0
-- [ ] `test_validate_only_invalid` — exits non-zero
-- [ ] `test_decompose_only` — `-d decomp.json` creates file
-- [ ] `test_from_decomp`
-- [ ] `test_output_flag` — `-o custom.json`
-- [ ] `test_model_flag`
-- [ ] `test_temperature_flag`
-- [ ] `test_seed_flag`
-- [ ] `test_skip_validation_flag`
-- [ ] `test_verbose_flag` — prints progress
-- [ ] `test_missing_input_file`
-- [ ] `test_input_file_not_found`
-- [ ] `test_mutually_exclusive_flags` — `--validate-only` + `--decompose-only` → error
-- [ ] `test_cli_saves_output` — mocked generator
-- [ ] `test_cli_decomp_roundtrip`
+- [x] `test_cli_help`
+- [x] `test_validate_only_valid` — exits 0
+- [x] `test_validate_only_invalid` — exits non-zero
+- [x] `test_decompose_only` — `-d decomp.json` creates file
+- [x] `test_from_decomp`
+- [x] `test_output_flag` — `-o custom.json`
+- [x] `test_model_flag`
+- [x] `test_temperature_flag`
+- [x] `test_seed_flag`
+- [x] `test_skip_validation_flag`
+- [x] `test_verbose_flag` — prints progress
+- [x] `test_missing_input_file`
+- [x] `test_input_file_not_found`
+- [x] `test_mutually_exclusive_flags` — `--validate-only` + `--decompose-only` → error
+- [x] `test_cli_saves_output` — mocked generator
 
 **Commit**: `feat: implement Click CLI`
 
