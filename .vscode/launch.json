@@ -10,6 +10,22 @@
       "request": "launch",
       "program": "${file}",
       "console": "integratedTerminal"
+    },
+    {
+      "name": "Generate (Debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "narrative_generator.cli",
+      "args": [
+        "examples/fantasy_quest.json",
+        "--verbose"
+      ],
+      "console": "integratedTerminal",
+      "env": {
+        "API_KEY": "${env:DEEPSEEK_API_KEY}",
+        "API_BASE": "${env:API_BASE}"
+      },
+      "cwd": "${workspaceFolder}"
     }
   ]
 }

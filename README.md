@@ -5,8 +5,8 @@ A Python library + CLI that uses **DSPy** to generate structured artifacts from 
 ## CLI
 
 ```bash
-uv run python -m narrative_generator.cli example/fantasy_quest.json
-uv run python -m narrative_generator.cli example/startup_sprint.json
+uv run python -m narrative_generator.cli examples/fantasy_quest.json
+uv run python -m narrative_generator.cli examples/startup_sprint.json
 ```
 
 ## Testing Commands
