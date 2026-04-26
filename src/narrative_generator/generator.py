@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import cast
+
 import dspy
 
 from narrative_generator.orchestrator import NarrativeOrchestrator
@@ -84,7 +86,7 @@ class NarrativeGenerator:
         if isinstance(decomposition, dict):
             decomp = DecompositionSchema.model_validate(decomposition)
 
-        result = self.orchestrator.forward(schema, decomposition=decomp)
+        result = cast(OutputSchema, self.orchestrator(schema, decomposition=decomp))
 
         # Save output
         output_file = schema.options.output
@@ -109,7 +111,7 @@ class NarrativeGenerator:
         else:
             schema = input_data
 
-        result = self.orchestrator.forward(schema, decompose_only=True)
+        result = self.orchestrator(schema, decompose_only=True)
         return DecompositionSchema(phases=result.meta.phases)
 
 

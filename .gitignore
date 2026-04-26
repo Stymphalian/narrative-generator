@@ -10,5 +10,6 @@ __pycache__/
 node_modules
 .envrc.local
 decomposition.json
+output.json
 fantasy_output.json
 startup_output.json

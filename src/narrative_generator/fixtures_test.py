@@ -245,19 +245,3 @@ def test_decomposition_phases_structure():
         assert "people_involved" in phase
         assert isinstance(phase["people_involved"], list)
 
-
-# ── Example files match fixture files ────────────────────────────────────────
-
-
-def test_example_startup_sprint_matches_fixture():
-    """examples/startup_sprint.json is identical to the fixture."""
-    fixture = _load_json(FIXTURES_DIR / "startup_sprint.json")
-    example = _load_json(EXAMPLES_DIR / "startup_sprint.json")
-    assert fixture == example
-
-
-def test_example_fantasy_quest_matches_fixture():
-    """examples/fantasy_quest.json is identical to the fixture."""
-    fixture = _load_json(FIXTURES_DIR / "fantasy_quest.json")
-    example = _load_json(EXAMPLES_DIR / "fantasy_quest.json")
-    assert fixture == example

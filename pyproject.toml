@@ -46,4 +46,7 @@ markers = [
     "integration: calls the real DeepSeek LLM. Only runs when explicitly invoked with `pytest -m integration`. Requires DEEPSEEK_API_KEY.",
 ]
 addopts = "-m 'not integration'"
+filterwarnings = [
+    "ignore::DeprecationWarning:dspy",
+]
 

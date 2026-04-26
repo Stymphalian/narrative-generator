@@ -183,7 +183,7 @@ class TestOrchestratorDecomposition:
         )  # DSPy calls LM twice per ChainOfThought
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input, decomposition=precomputed_decomp)
 
         assert isinstance(result, OutputSchema)
         assert len(result.meta.phases) == 1
@@ -200,7 +200,7 @@ class TestOrchestratorDecomposition:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=None)
+        result = orch(minimal_input, decomposition=None)
 
         assert isinstance(result, OutputSchema)
         assert len(result.meta.phases) == 2
@@ -213,7 +213,7 @@ class TestOrchestratorDecomposition:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input)
+        result = orch(minimal_input)
         assert len(result.meta.phases) == 2
 
 
@@ -243,7 +243,7 @@ class TestOrchestratorGeneration:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(two_artifact_input)
+        result = orch(two_artifact_input)
 
         assert len(result.meta.phases) == 2
         assert len(result.artifacts) > 0
@@ -303,7 +303,7 @@ class TestOrchestratorGeneration:
             ]
         )
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=two_phase_decomp)
+        result = orch(minimal_input, decomposition=two_phase_decomp)
         # Artifacts should be sorted: Early then Late
         timestamps = [a.created_at for a in result.artifacts]
         assert timestamps == sorted(timestamps)
@@ -365,7 +365,7 @@ class TestOrchestratorGeneration:
             ]
         )
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=two_phase_decomp)
+        result = orch(minimal_input, decomposition=two_phase_decomp)
 
         # Second artifact's reference should be resolved to the first artifact's UUID
         second = [a for a in result.artifacts if a.fields.get("title") == "Second"]
@@ -389,7 +389,7 @@ class TestOrchestratorValidation:
         lm = MockLM([GEN_RESPONSE, GEN_RESPONSE])  # 1 generator = 2 LM calls
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input, decomposition=precomputed_decomp)
 
         assert len(lm.call_history) == 2  # only generator (2 LM calls per CoT)
         assert result.validation.passed is True
@@ -403,7 +403,7 @@ class TestOrchestratorValidation:
         lm = MockLM([GEN_RESPONSE] * 2 + [VALIDATOR_RESPONSE] * 2)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input, decomposition=precomputed_decomp)
 
         assert len(lm.call_history) == 4  # 2 per CoT call
         assert result.validation.passed is True
@@ -418,7 +418,7 @@ class TestOrchestratorOutput:
         lm = MockLM([GEN_RESPONSE])
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input, decomposition=precomputed_decomp)
+        result = orch(minimal_input, decomposition=precomputed_decomp)
 
         assert isinstance(result, OutputSchema)
         assert isinstance(result.meta.generated_at, datetime)
@@ -442,7 +442,7 @@ class TestOrchestratorOutput:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(minimal_input)
+        result = orch(minimal_input)
 
         assert isinstance(result, OutputSchema)
         assert len(result.meta.phases) == 2
@@ -479,7 +479,7 @@ class TestOrchestratorOutput:
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch.forward(five_people)
+        result = orch(five_people)
 
         assert isinstance(result, OutputSchema)
         assert len(result.artifacts) > 0  # artifacts generated from canned response
