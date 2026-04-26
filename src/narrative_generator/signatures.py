@@ -71,13 +71,24 @@ class ArtifactGenerator(dspy.Signature):
         )
     )
     previous_artifacts: list[GeneratedArtifact] = dspy.InputField(
-        desc="Already‑generated artifacts (for cross‑referencing)"
+        desc=(
+            "Previously generated artifacts, use these as context for generating "
+            "new artifacts. "
+            "Each has an 'artifact_id' (UUID) use them when creating cross-references "
+            "in the new artifacts, use the 'artifact_id' of the target artifact, "
+            "NOT its title or name."
+        )
     )
 
     new_artifacts: list[GeneratedArtifact] = dspy.OutputField(
-        desc="New artifact instances, each with created_at (ISO-8601), "
-        "fields (object), and references (list of artifact names/titles). "
-        "The count of artifacts should match the sum of artifact_counts."
+        desc=(
+            "New artifact instances. Each must have: created_at (ISO-8601), "
+            "fields (object), and references (list of artifact_id UUIDs that "
+            "this artifact relates to). IMPORTANT: the 'references' list must "
+            "contain only valid 'artifact_id' UUIDs from previous_artifacts, "
+            "never titles or names. The total count of artifacts should match "
+            "the sum of artifact_counts."
+        )
     )
 
 
