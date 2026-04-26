@@ -34,10 +34,16 @@ class PostProcessor:
     # ── UUID assignment ─────────────────────────────────────────────────
 
     def assign_uuids(self, artifacts: list[dict]) -> list[dict]:
-        """Add a unique ``id`` (str) to each artifact that doesn't already have one."""
+        """Assign a valid UUID ``id`` to each artifact, replacing any invalid IDs."""
         for art in artifacts:
-            if "id" not in art:
-                art["id"] = str(uuid4())
+            existing = art.get("id")
+            if existing:
+                try:
+                    UUID(existing)
+                    continue  # already a valid UUID
+                except (ValueError, AttributeError):
+                    pass  # invalid — replace below
+            art["id"] = str(uuid4())
         return artifacts
 
     # ── Cross-reference resolution ──────────────────────────────────────
@@ -45,13 +51,14 @@ class PostProcessor:
     def resolve_references(
         self,
         artifacts: list[dict],
-        return_warnings: bool = False,
-    ) -> list[dict] | tuple[list[dict], list[str]]:
+    ) -> tuple[list[dict], list[str]]:
         """Resolve named mentions in each artifact's ``references`` list to UUIDs.
 
         Matching is case-insensitive substring search against the ``title`` or ``name``
         field of other artifacts. If no match is found the reference string is kept
         as-is and a warning is emitted.
+
+        Returns ``(artifacts, warnings)``.
         """
         # Build a lookup: (lowercase title/name) → id
         title_to_id: dict[str, str] = {}
@@ -72,6 +79,13 @@ class PostProcessor:
                 continue
             resolved: list[str] = []
             for ref in refs:
+                # Already a valid UUID — keep it as-is, no name resolution needed
+                try:
+                    UUID(ref)
+                    resolved.append(ref)
+                    continue
+                except (ValueError, AttributeError):
+                    pass
                 match = title_to_id.get(ref.lower())
                 if match is not None:
                     resolved.append(match)
@@ -93,9 +107,7 @@ class PostProcessor:
                         resolved.append(ref)
             art["references"] = resolved
 
-        if return_warnings:
-            return artifacts, warnings
-        return artifacts
+        return artifacts, warnings
 
     # ── Constraint validation ───────────────────────────────────────────
 
@@ -168,7 +180,7 @@ class PostProcessor:
         Returns ``(artifacts, violations)``.
         """
         artifacts = self.assign_uuids(raw_artifacts)
-        artifacts = self.resolve_references(artifacts)
+        artifacts, ref_warnings = self.resolve_references(artifacts)
 
         # Set created_at from phase
         for art in artifacts:

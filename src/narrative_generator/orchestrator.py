@@ -4,14 +4,36 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from uuid import UUID
+from typing import Any
+from uuid import UUID, uuid4
 
 import structlog
 
 log = structlog.get_logger()
 
+import dspy
 
-def _parse_artifact_list(raw: any) -> list | None:
+from narrative_generator.post_process import PostProcessor
+from narrative_generator.schemas import (
+    ArtifactDefinition,
+    ArtifactInstance,
+    ConstraintViolation,
+    DecompositionSchema,
+    InputSchema,
+    OutputMeta,
+    OutputSchema,
+    Phase,
+    ValidationReport,
+)
+from narrative_generator.signatures import (
+    ArtifactGenerator,
+    CoherenceValidator,
+    NarrativeDecomposer,
+)
+
+
+
+def _parse_artifact_list(raw: Any) -> list | None:
     """Try to parse *raw* as a list of artifact dicts.
 
     Handles various formats the LM might return:
@@ -124,25 +146,6 @@ def _parse_artifact_list(raw: any) -> list | None:
 
     return None
 
-import dspy
-
-from narrative_generator.post_process import PostProcessor
-from narrative_generator.schemas import (
-    ArtifactInstance,
-    ConstraintViolation,
-    DecompositionSchema,
-    InputSchema,
-    OutputMeta,
-    OutputSchema,
-    Phase,
-    ValidationReport,
-)
-from narrative_generator.signatures import (
-    ArtifactGenerator,
-    CoherenceValidator,
-    NarrativeDecomposer,
-)
-
 
 class NarrativeOrchestrator(dspy.Module):
     """Orchestrates the full narrative generation pipeline.
@@ -197,15 +200,15 @@ class NarrativeOrchestrator(dspy.Module):
         days = (input_data.timeframe.end - input_data.timeframe.start).days
         len_people = len(input_data.people)
 
+        # ── 2a. Pre-assign UUIDs for all batches ─────────────────────────
+        uuid_manifest = self._build_uuid_manifest(phases, input_data, len_people, days)
+        flat_manifest = self._flat_manifest(uuid_manifest)
+
         for phase in phases:
             log.info(f"  Phase: {phase.label} ({len(phase.people_involved)} people)")
             for art_def in input_data.artifacts:
-                # Evaluate count hint
-                count_expr = art_def.generation_hints.count
-                try:
-                    count = eval(count_expr, {"__builtins__": {}}, {"len_people": len_people, "days": days})
-                except Exception:
-                    count = 1
+                assigned_ids = uuid_manifest[(phase.label, art_def.name)]
+                count = len(assigned_ids)
 
                 log.info(f"    Generating {art_def.name} (count={count})...")
 
@@ -214,14 +217,15 @@ class NarrativeOrchestrator(dspy.Module):
 
                 new_raw = self._generate(
                     phase, art_def, count, prev_json,
+                    assigned_ids=assigned_ids,
+                    artifact_manifest=flat_manifest,
                     retries=input_data.options.generation_retries,
                 )
 
                 if new_raw:
                     log.info(f"    -> {len(new_raw)} {art_def.name}(s) generated")
-                    # Assign UUIDs and created_at immediately
-                    pp = PostProcessor(input_data)
-                    new_raw = pp.assign_uuids(new_raw)
+                    # Enforce pre-assigned UUIDs and set created_at
+                    new_raw = self._reconcile_ids(new_raw, assigned_ids)
                     for art in new_raw:
                         art["created_at"] = phase.start
                     all_raw.extend(new_raw)
@@ -231,7 +235,9 @@ class NarrativeOrchestrator(dspy.Module):
         # ── 3. Global post-processing ────────────────────────────────────
         log.info(f"  Post-processing {len(all_raw)} total artifacts...")
         pp = PostProcessor(input_data)
-        all_raw = pp.resolve_references(all_raw)
+        all_raw, ref_warnings = pp.resolve_references(all_raw)
+        for w in ref_warnings:
+            log.warning(f"  Reference warning: {w}")
         all_violations = pp.validate_constraints(all_raw)
         if all_violations:
             log.warning(f"  {len(all_violations)} constraint violation(s) found")
@@ -309,6 +315,48 @@ class NarrativeOrchestrator(dspy.Module):
 
     # ── Internal helpers ──────────────────────────────────────────────
 
+    def _build_uuid_manifest(
+        self,
+        phases: list[Phase],
+        input_data: InputSchema,
+        len_people: int,
+        days: int,
+    ) -> dict[tuple[str, str], list[str]]:
+        """Pre-assign UUIDs for every (phase_label, artifact_type) batch."""
+        manifest: dict[tuple[str, str], list[str]] = {}
+        for phase in phases:
+            for art_def in input_data.artifacts:
+                count_expr = art_def.generation_hints.count
+                try:
+                    count = eval(
+                        count_expr,
+                        {"__builtins__": {}},
+                        {"len_people": len_people, "days": days},
+                    )
+                except Exception:
+                    count = 1
+                manifest[(phase.label, art_def.name)] = [str(uuid4()) for _ in range(count)]
+        return manifest
+
+    @staticmethod
+    def _flat_manifest(manifest: dict[tuple[str, str], list[str]]) -> list[dict]:
+        """Flatten UUID manifest to a list of {phase, type, id, index} dicts for LLM context."""
+        entries = []
+        for (phase_label, art_type), ids in manifest.items():
+            for i, uuid_str in enumerate(ids):
+                entries.append({"phase": phase_label, "type": art_type, "id": uuid_str, "index": i})
+        return entries
+
+    @staticmethod
+    def _reconcile_ids(artifacts: list[dict], assigned_ids: list[str]) -> list[dict]:
+        """Enforce pre-assigned UUIDs on generated artifacts, in order.
+
+        If the LLM returns more artifacts than expected, overflow items get fresh UUIDs.
+        """
+        for i, art in enumerate(artifacts):
+            art["id"] = assigned_ids[i] if i < len(assigned_ids) else str(uuid4())
+        return artifacts
+
     def _decompose(self, input_data: InputSchema) -> list[Phase]:
         """Call the decomposer LM and return a list of Phase objects."""
         result = self.decomposer(
@@ -326,9 +374,11 @@ class NarrativeOrchestrator(dspy.Module):
     def _generate(
         self,
         phase: Phase,
-        art_def: "ArtifactDefinition",  # noqa: F821
+        art_def: ArtifactDefinition,  # noqa: F821
         count: int,
         previous_artifacts: str,
+        assigned_ids: list[str] | None = None,
+        artifact_manifest: list[dict] | None = None,
         retries: int = 2,
     ) -> list[dict]:
         """Call the generator LM and return raw artifact dicts.
@@ -355,12 +405,14 @@ class NarrativeOrchestrator(dspy.Module):
                     field_schema=json.dumps(art_def.fields, default=str),
                     generation_hints=json.dumps(hints),
                     previous_artifacts=previous_artifacts,
+                    assigned_ids=json.dumps(assigned_ids or []),
+                    artifact_manifest=json.dumps(artifact_manifest or []),
                 )
 
                 # On retry, use a unique rollout_id to bypass DSPy's cache
                 # (the default cache would return the same broken response).
                 if attempt > 0:
-                    kwargs["config"] = {"rollout_id": attempt}
+                    kwargs["config"] = json.dumps({"rollout_id": str(attempt)})
                     log.warning(f"    Retry {attempt}/{retries} for {art_def.name}...")
 
                 result = self.generator(**kwargs)

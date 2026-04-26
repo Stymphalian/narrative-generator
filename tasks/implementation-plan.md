@@ -399,17 +399,18 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_startup_sprint_full_pipeline` — valid OutputSchema, artifacts exist, phases non-empty, references are UUIDs
-- [ ] `test_fantasy_quest_full_pipeline` — same structural checks
-- [ ] `test_decompose_only_integration` — phases in timeframe, people_involved valid
-- [ ] `test_decomposition_roundtrip` — decompose → edit → generate
-- [ ] `test_deterministic_output` — temp=0.0, seed=42, two runs → identical
-- [ ] `test_artifact_counts_match_hints` — approximate count check
-- [ ] `test_people_assignments_valid` — person refs are real names
-- [ ] `test_datetimes_within_timeframe` — all created_at + datetime fields in range
-- [ ] `test_cross_references_resolved` — refs are UUIDs, not raw strings
+- [x] `test_startup_sprint_full_pipeline` — valid OutputSchema, artifacts exist, phases non-empty, references are UUIDs
+- [x] `test_fantasy_quest_full_pipeline` — same structural checks
+- [x] `test_decompose_only_integration` — phases in timeframe, people_involved valid
+- [x] `test_decomposition_roundtrip` — decompose → edit → generate
+- [x] `test_deterministic_output` — temp=0.0, seed=42, two runs → identical
+- [x] `test_artifact_counts_match_hints` — approximate count check
+- [x] `test_people_assignments_valid` — person refs are real names
+- [x] `test_datetimes_within_timeframe` — all created_at + datetime fields in range
+- [x] `test_cross_references_resolved` — refs are UUIDs, not raw strings
 
-> Requires `DEEPSEEK_API_KEY`. Use `pytest.mark.skipif` when unavailable.
+> Uses `@pytest.mark.integration` marker. Skipped by default; run with `pytest -m integration`.
+> Requires `DEEPSEEK_API_KEY`. Falls back to `skipif` when key is unavailable even with `-m integration`.
 
 **Commit**: `test: add integration tests with real LLM`
 
