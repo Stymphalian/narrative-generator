@@ -1,4 +1,5 @@
 .venv
+.venv-docker
 venv
 .env
 .ai/
@@ -7,3 +8,4 @@ __pycache__/
 .pyright/
 *.egg-info
 node_modules
+.envrc.local
