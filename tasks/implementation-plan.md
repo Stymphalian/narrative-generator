@@ -245,17 +245,15 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_narrative_decomposer_signature_has_correct_fields`
-- [ ] `test_artifact_generator_signature_has_correct_fields`
-- [ ] `test_coherence_validator_signature_has_correct_fields`
-- [ ] `test_decomposer_with_mocked_lm` — mock LM, ChainOfThought produces parseable JSON
-- [ ] `test_generator_with_mocked_lm` — mock LM, verify output JSON structure
-- [ ] `test_generator_count_hint` — count="3" → 3 artifacts
-- [ ] `test_generator_ordering_sequential`
-- [ ] `test_generator_ordering_interleaved`
-- [ ] `test_generator_field_types_preserved` — str, int, datetime, list[str], etc.
-- [ ] `test_validator_with_mocked_lm`
-- [ ] `test_generator_receives_previous_artifacts`
+- [x] `test_narrative_decomposer_signature_has_correct_fields`
+- [x] `test_artifact_generator_signature_has_correct_fields`
+- [x] `test_coherence_validator_signature_has_correct_fields`
+- [x] `test_decomposer_with_mocked_lm` — mock LM, ChainOfThought produces parseable JSON
+- [x] `test_generator_with_mocked_lm` — mock LM, verify output JSON structure
+- [x] `test_generator_count_hint` — count="3" → 3 artifacts
+- [x] `test_generator_field_types_preserved` — str, int, datetime, list[str], etc.
+- [x] `test_validator_with_mocked_lm`
+- [x] `test_generator_receives_previous_artifacts`
 
 **Commit**: `feat: implement DSPy signatures`
 

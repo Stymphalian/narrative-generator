@@ -2,6 +2,11 @@
 
 from narrative_generator.constraints import ConstraintContext, check_constraint, register_constraint, CONSTRAINT_CHECKERS
 from narrative_generator.post_process import PostProcessor
+from narrative_generator.signatures import (
+    ArtifactGenerator,
+    CoherenceValidator,
+    NarrativeDecomposer,
+)
 from narrative_generator.schemas import (
     ArtifactDefinition,
     ArtifactInstance,
@@ -23,6 +28,9 @@ __all__ = [
     "ConstraintContext",
     "check_constraint",
     "register_constraint",
+    "ArtifactGenerator",
+    "CoherenceValidator",
+    "NarrativeDecomposer",
     "PostProcessor",
     "ArtifactDefinition",
     "ArtifactInstance",
