@@ -41,14 +41,14 @@ Phase 11 (docs)
 
 **Goal**: directory structure, dependencies, empty init files.
 
-- [ ] Update `pyproject.toml` — add `pydantic>=2.0`, `click>=8.0` to dependencies; `pytest>=8.0` to dev deps; `[project.scripts] narrative-gen = "narrative_generator.cli:main"`; `[tool.pytest.ini_options] testpaths = ["src"]`
-- [ ] Create `src/narrative_generator/__init__.py` (empty)
-- [ ] Create `src/narrative_generator/conftest.py` (empty)
-- [ ] Create `src/narrative_generator/fixtures/` directory
-- [ ] Create `examples/` directory
-- [ ] Create `docs/` directory
-- [ ] Run `pip install -e ".[dev]"` — succeeds
-- [ ] Run `python -c "import narrative_generator"` — no error
+- [x] Update `pyproject.toml` — add `pydantic>=2.0`, `click>=8.0` to dependencies; `pytest>=8.0` to dev deps; `[project.scripts] narrative-gen = "narrative_generator.cli:main"`; `[tool.pytest.ini_options] testpaths = ["src"]`
+- [x] Create `src/narrative_generator/__init__.py` (empty)
+- [x] Create `src/narrative_generator/conftest.py` (empty)
+- [x] Create `src/narrative_generator/fixtures/` directory
+- [x] Create `examples/` directory
+- [x] Create `docs/` directory
+- [x] Run `pip install -e ".[dev]"` — succeeds
+- [x] Run `python -c "import narrative_generator"` — no error
 
 **Commit**: `chore: scaffold project structure, update dependencies`
 
@@ -60,28 +60,28 @@ Phase 11 (docs)
 
 ### Fixtures to create (`src/narrative_generator/fixtures/`)
 
-- [ ] `startup_sprint.json` — exact copy of spec §7a
-- [ ] `fantasy_quest.json` — exact copy of spec §7b
-- [ ] `valid_minimal.json` — 1 person, 1 artifact, 1-paragraph narrative, no decomposition
-- [ ] `valid_no_decomp.json` — valid input, `decomposition: null`
-- [ ] `valid_with_decomp.json` — valid input with inline decomposition JSON
-- [ ] `valid_all_field_types.json` — artifact using every type token from spec §1a
-- [ ] `valid_no_constraints.json` — artifact with `constraints: {}`
-- [ ] `valid_no_options.json` — `options` key entirely omitted
-- [ ] `invalid_missing_people.json` — no `people` key
-- [ ] `invalid_missing_narrative.json` — no `narrative` key
-- [ ] `invalid_bad_type.json` — `people` is a string, not array
-- [ ] `invalid_constraint_name.json` — artifact references unknown constraint
-- [ ] `decomposition_phases.json` — standalone decomposition (for round-trip tests)
+- [x] `startup_sprint.json` — exact copy of spec §7a
+- [x] `fantasy_quest.json` — exact copy of spec §7b
+- [x] `valid_minimal.json` — 1 person, 1 artifact, 1-paragraph narrative, no decomposition
+- [x] `valid_no_decomp.json` — valid input, `decomposition: null`
+- [x] `valid_with_decomp.json` — valid input with inline decomposition JSON
+- [x] `valid_all_field_types.json` — artifact using every type token from spec §1a
+- [x] `valid_no_constraints.json` — artifact with `constraints: {}`
+- [x] `valid_no_options.json` — `options` key entirely omitted
+- [x] `invalid_missing_people.json` — no `people` key
+- [x] `invalid_missing_narrative.json` — no `narrative` key
+- [x] `invalid_bad_type.json` — `people` is a string, not array
+- [x] `invalid_constraint_name.json` — artifact references unknown constraint
+- [x] `decomposition_phases.json` — standalone decomposition (for round-trip tests)
 
 ### Examples to create (`examples/`)
 
-- [ ] `startup_sprint.json` — same as fixture
-- [ ] `fantasy_quest.json` — same as fixture
+- [x] `startup_sprint.json` — same as fixture
+- [x] `fantasy_quest.json` — same as fixture
 
 ### Test (🔴 write first, then ✅)
 
-- [ ] `fixtures_test.py` — `test_all_fixtures_are_valid_json()`, `test_startup_sprint_matches_spec()`, `test_fantasy_quest_matches_spec()`
+- [x] `fixtures_test.py` — `test_all_fixtures_are_valid_json()`, `test_startup_sprint_matches_spec()`, `test_fantasy_quest_matches_spec()`
 
 **Commit**: `test: add JSON test fixtures and examples`
 

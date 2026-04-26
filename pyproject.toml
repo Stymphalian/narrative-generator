@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.12.3"
 dependencies = [
     "dspy>=3.2.0",
+    "pydantic>=2.0",
+    "click>=8.0",
 ]
 
 [dependency-groups]
@@ -14,6 +16,7 @@ dev = [
     "flake8>=7.3.0",
     "notebook>=7.4.0",
     "pyright>=1.1.409",
+    "pytest>=8.0",
 ]
 
 [tool.black]
@@ -23,3 +26,13 @@ target-version = ["py312"]
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
+
+[project.scripts]
+narrative-gen = "narrative_generator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["src"]
+
