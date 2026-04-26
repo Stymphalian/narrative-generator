@@ -4,10 +4,10 @@
       "name": "Jordan Yu",
       "title": "CEO",
       "description": "Leader of ACME Corp, a smart‑watch startup targeting the US market",
-      "relationships": ["Manager of Crystal Yu", "Manager of Peter Scorsbi"]
+      "relationships": ["Manager of Diana Du", "Manager of Peter Scorsbi"]
     },
     {
-      "name": "Crystal Yu",
+      "name": "Diana Du",
       "title": "Director",
       "description": "Engineering director overseeing both software and hardware teams",
       "relationships": ["Manager of Tony Angerilli", "Manager of Max Parementier", "Reports to Jordan Yu"]
@@ -16,13 +16,13 @@
       "name": "Tony Angerilli",
       "title": "SWE II",
       "description": "Lead hardware engineer working on the wristband interlocking mechanism CAD",
-      "relationships": ["Reports to Crystal Yu"]
+      "relationships": ["Reports to Diana Du"]
     },
     {
       "name": "Max Parementier",
       "title": "SWE II",
       "description": "Software engineer focused on watch‑face rendering and UI",
-      "relationships": ["Reports to Crystal Yu"]
+      "relationships": ["Reports to Diana Du"]
     },
     {
       "name": "Peter Scorsbi",

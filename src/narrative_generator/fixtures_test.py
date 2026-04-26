@@ -52,7 +52,7 @@ def test_startup_sprint_matches_spec():
     assert jordan["name"] == "Jordan Yu"
     assert jordan["title"] == "CEO"
     assert jordan["description"].startswith("Leader of ACME Corp")
-    assert "Manager of Crystal Yu" in jordan["relationships"]
+    assert "Manager of Diana Du" in jordan["relationships"]
 
     # Timeframe
     assert data["timeframe"]["start"] == "2026-04-02T09:00:00"

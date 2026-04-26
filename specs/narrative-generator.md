@@ -26,7 +26,7 @@ The Author can save the decomposition output, edit it, and feed it back to skip 
       "name": "string (unique identifier for the person)",
       "title": "string (short label, e.g. 'CEO', 'Party Leader', 'Rogue')",
       "description": "string (freeform one‑liner describing the person)",
-      "relationships": ["string (freeform, e.g. 'Manager of Crystal Yu', 'childhood friend of Jasper')"]
+      "relationships": ["string (freeform, e.g. 'Manager of Diana Du', 'childhood friend of Jasper')"]
     }
   ],
   "timeframe": {
@@ -178,7 +178,7 @@ The decomposer outputs (and the `decomposition` input accepts) this JSON:
       "start": "2026-04-02T09:00:00",
       "end": "2026-04-06T17:00:00",
       "description": "The two SWEs write the custom watch face software...",
-      "people_involved": ["Tony Angerilli", "Max Parementier", "Crystal Yu"]
+      "people_involved": ["Tony Angerilli", "Max Parementier", "Diana Du"]
     }
   ]
 }
@@ -405,10 +405,10 @@ narrative-generator/
       "name": "Jordan Yu",
       "title": "CEO",
       "description": "Leader of ACME Corp, a smart‑watch startup targeting the US market",
-      "relationships": ["Manager of Crystal Yu", "Manager of Peter Scorsbi"]
+      "relationships": ["Manager of Diana Du", "Manager of Peter Scorsbi"]
     },
     {
-      "name": "Crystal Yu",
+      "name": "Diana Du",
       "title": "Director",
       "description": "Engineering director overseeing both software and hardware teams",
       "relationships": ["Manager of Tony Angerilli", "Manager of Max Parementier", "Reports to Jordan Yu"]
@@ -417,13 +417,13 @@ narrative-generator/
       "name": "Tony Angerilli",
       "title": "SWE II",
       "description": "Lead hardware engineer working on the wristband interlocking mechanism CAD",
-      "relationships": ["Reports to Crystal Yu"]
+      "relationships": ["Reports to Diana Du"]
     },
     {
       "name": "Max Parementier",
       "title": "SWE II",
       "description": "Software engineer focused on watch‑face rendering and UI",
-      "relationships": ["Reports to Crystal Yu"]
+      "relationships": ["Reports to Diana Du"]
     },
     {
       "name": "Peter Scorsbi",
