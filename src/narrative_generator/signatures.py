@@ -6,8 +6,8 @@ import dspy
 class NarrativeDecomposer(dspy.Signature):
     """Break a narrative into chronological phases. Each phase spans a time window
     within the overall timeframe. Assign people to phases based on
-    their roles/relationships
-    and the narrative content."""
+    their roles/relationships and the narrative content.
+    """
 
     narrative: str = dspy.InputField(desc="Full prose narrative from the Author")
     timeframe_start: str = dspy.InputField(desc="Overall start datetime (ISO-8601)")
@@ -52,6 +52,33 @@ class ArtifactGenerator(dspy.Signature):
         desc="JSON array of new artifact instances. "
         "Each has: created_at (ISO-8601), fields (object), "
         "references (list of artifact titles/names for cross-referencing)"
+    )
+
+
+class ExpandNarrativeSignature(dspy.Signature):
+    """Expand a short narrative summary into a rich, detailed prose account.
+    Describe events/plot-points chronologically through the full timeframe,
+    including what each person does and how people interact during each event.
+    Where appropriate, note parallel storylines that happen simultaneously."""
+
+    people: str = dspy.InputField(
+        desc="JSON list of people with name, title, description, relationships"
+    )
+    timeframe_start: str = dspy.InputField(
+        desc="Overall start datetime (ISO-8601)"
+    )
+    timeframe_end: str = dspy.InputField(
+        desc="Overall end datetime (ISO-8601)"
+    )
+    narrative: str = dspy.InputField(
+        desc="Short prose summary of the narrative to expand"
+    )
+
+    expanded_narrative: str = dspy.OutputField(
+        desc="Rich expanded prose narrative describing chronological "
+        "events/plot-points, each person's actions for every event, "
+        "and interactions between people. Include parallel storylines "
+        "where they occur simultaneously."
     )
 
 
