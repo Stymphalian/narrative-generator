@@ -61,17 +61,18 @@ print(f"Generated {len(output.artifacts)} artifacts across {len(output.meta.phas
 Usage: narrative-gen [OPTIONS] [INPUT_FILE]
 
 Options:
-  -o, --output PATH         Output JSON path
-  -d, --decomp PATH         Save/load decomposition JSON
-  -m, --model TEXT          DSPy model string
-  -t, --temperature FLOAT   Temperature (0.0 = deterministic)
-  -s, --seed INTEGER        Random seed
-  --validate-only           Validate input, do not generate
-  --decompose-only          Only run decomposition
-  --from-decomp PATH        Skip decomposition, use this file
-  --skip-validation         Skip CoherenceValidator pass
-  --verbose                 Print generation progress
-  --help                    Show this message and exit.
+  -o, --output PATH        Output JSON path (overrides input options.output)
+  -d, --decomp PATH        Save/load decomposition JSON to/from PATH
+  -m, --model TEXT         DSPy model string (overrides input options.model)
+  -t, --temperature FLOAT  Temperature 0.0–1.0 (overrides input options.temperature)
+  -s, --seed INTEGER       Random seed (overrides input options.seed)
+  --validate-only          Validate input, do not generate
+  --decompose-only         Only run decomposition, save to --decomp or
+                           options.decomposition_output
+  --from-decomp PATH       Skip decomposition, use this decomposition file
+  --skip-validation        Skip the CoherenceValidator pass
+  --verbose                Print generation progress
+  --help                   Show this message and exit.
 ```
 
 ## Python API Reference
