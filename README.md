@@ -32,16 +32,13 @@ export DEEPSEEK_API_KEY="sk-..."
 narrative-gen examples/startup_sprint.json --validate-only
 
 # Generate with progress output
-narrative-gen examples/startup_sprint.json -o output.json --verbose
+narrative-gen examples/startup_sprint.json --verbose
 
-# Decompose only
-narrative-gen examples/startup_sprint.json --decompose-only -d phases.json
+# Decompose only (saves to options.decomposition_output or ./decomposition.json)
+narrative-gen examples/startup_sprint.json --decompose-only
 
 # Generate from pre-computed decomposition
-narrative-gen examples/startup_sprint.json --from-decomp phases.json -o output.json
-
-# Override model and temperature
-narrative-gen examples/fantasy_quest.json -m openai/deepseek-chat -t 0.5 -o output.json
+narrative-gen examples/startup_sprint.json --from-decomp phases.json
 ```
 
 ### Python
@@ -61,19 +58,16 @@ print(f"Generated {len(output.artifacts)} artifacts across {len(output.meta.phas
 Usage: narrative-gen [OPTIONS] [INPUT_FILE]
 
 Options:
-  -o, --output PATH        Output JSON path (overrides input options.output)
-  -d, --decomp PATH        Save/load decomposition JSON to/from PATH
-  -m, --model TEXT         DSPy model string (overrides input options.model)
-  -t, --temperature FLOAT  Temperature 0.0–1.0 (overrides input options.temperature)
-  -s, --seed INTEGER       Random seed (overrides input options.seed)
-  --validate-only          Validate input, do not generate
-  --decompose-only         Only run decomposition, save to --decomp or
-                           options.decomposition_output
-  --from-decomp PATH       Skip decomposition, use this decomposition file
-  --skip-validation        Skip the CoherenceValidator pass
-  --verbose                Print generation progress
-  --help                   Show this message and exit.
+  --validate-only     Validate input, do not generate
+  --decompose-only    Only run decomposition, save to output (or
+                      options.decomposition_output)
+  --from-decomp PATH  Skip decomposition, use this decomposition file
+  --verbose           Print generation progress
+  --help              Show this message and exit.
 ```
+
+> All configuration (model, temperature, seed, output path, etc.) is read from the
+> ``options`` block inside the input JSON file.
 
 ## Python API Reference
 
