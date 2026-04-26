@@ -117,20 +117,20 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_valid_input_from_fixture` — `InputSchema.model_validate(startup_sprint)` passes
-- [ ] `test_missing_people_raises` — ValidationError
-- [ ] `test_missing_narrative_raises` — ValidationError
-- [ ] `test_empty_people_raises` — `people: []`
-- [ ] `test_empty_artifacts_raises` — `artifacts: []`
-- [ ] `test_timeframe_end_before_start_raises`
-- [ ] `test_temperature_out_of_range_raises` — 2.0, -0.5
-- [ ] `test_invalid_ordering_hint_raises`
-- [ ] `test_defaults_are_populated` — omit options/constraints/hints → defaults
-- [ ] `test_decomposition_schema_valid` — load `decomposition_phases.json`
-- [ ] `test_decomposition_schema_empty_phases_raises`
-- [ ] `test_output_schema_valid`
-- [ ] `test_field_type_tokens_accepted` — all tokens from spec §1a
-- [ ] `test_all_valid_fixtures_validate` — parametrized over `fixtures/valid_*.json`
+- [x] `test_valid_input_from_fixture` — `InputSchema.model_validate(startup_sprint)` passes
+- [x] `test_missing_people_raises` — ValidationError
+- [x] `test_missing_narrative_raises` — ValidationError
+- [x] `test_empty_people_raises` — `people: []`
+- [x] `test_empty_artifacts_raises` — `artifacts: []`
+- [x] `test_timeframe_end_before_start_raises`
+- [x] `test_temperature_out_of_range_raises` — 2.0, -0.5
+- [x] `test_invalid_ordering_hint_raises`
+- [x] `test_defaults_are_populated` — omit options/constraints/hints → defaults
+- [x] `test_decomposition_schema_valid` — load `decomposition_phases.json`
+- [x] `test_decomposition_schema_empty_phases_raises`
+- [x] `test_output_schema_valid`
+- [x] `test_field_type_tokens_accepted` — all tokens from spec §1a
+- [x] `test_all_valid_fixtures_validate` — parametrized over `fixtures/valid_*.json`
 
 **Commit**: `feat: implement Pydantic schemas for input, output, decomposition`
 
