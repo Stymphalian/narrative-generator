@@ -119,7 +119,7 @@ class TestInputSchema:
             assert art.constraints == {}
         # GenerationHints defaults
         for art in schema.artifacts:
-            assert art.generation_hints.count == "len_people"
+            assert art.generation_hints.artifact_counts == {}
             assert art.generation_hints.ordering == "interleaved"
 
     def test_all_valid_fixtures_validate(self):
@@ -217,21 +217,23 @@ class TestTimeframe:
 class TestGenerationHints:
     def test_defaults(self):
         h = GenerationHints()
-        assert h.count == "len_people"
+        assert h.artifact_counts == {}
         assert h.ordering == "interleaved"
 
     def test_explicit_values(self):
-        h = GenerationHints(count="5", ordering="sequential")
-        assert h.count == "5"
+        h = GenerationHints(
+            artifact_counts={"Alice": 3, "Bob": 2}, ordering="sequential"
+        )
+        assert h.artifact_counts == {"Alice": 3, "Bob": 2}
         assert h.ordering == "sequential"
 
     def test_random_ordering(self):
-        h = GenerationHints(count="3", ordering="random")
+        h = GenerationHints(ordering="random")
         assert h.ordering == "random"
 
     def test_invalid_ordering_raises(self):
         with pytest.raises(ValidationError):
-            GenerationHints(count="3", ordering="invalid")  # type: ignore
+            GenerationHints(ordering="invalid")  # type: ignore
 
 
 # ── ArtifactDefinition ──────────────────────────────────────────────────────
@@ -257,7 +259,7 @@ class TestArtifactDefinition:
 
     def test_default_generation_hints(self):
         a = ArtifactDefinition(name="Task", fields={"title": "str"})
-        assert a.generation_hints.count == "len_people"
+        assert a.generation_hints.artifact_counts == {}
         assert a.generation_hints.ordering == "interleaved"
 
 

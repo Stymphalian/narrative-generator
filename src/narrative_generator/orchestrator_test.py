@@ -65,14 +65,21 @@ DECOMP_RESPONSE = r"""{
                 "start": "2026-01-01T09:00:00",
                 "end": "2026-01-03T17:00:00",
                 "description": "Research phase",
-                "people_involved": ["Alice", "Bob"]
+                "people_involved": ["Alice", "Bob"],
+                "artifact_counts": {
+                    "Alice": {"Ticket": 1},
+                    "Bob": {"Ticket": 1}
+                }
             },
             {
                 "label": "Phase 2 — Build",
                 "start": "2026-01-04T09:00:00",
                 "end": "2026-01-07T17:00:00",
                 "description": "Building phase",
-                "people_involved": ["Alice"]
+                "people_involved": ["Alice"],
+                "artifact_counts": {
+                    "Alice": {"Ticket": 2}
+                }
             }
         ]
     }
@@ -237,14 +244,16 @@ class TestOrchestratorGeneration:
                         "start": "2026-01-01T09:00:00",
                         "end": "2026-01-02T17:00:00",
                         "description": "P1",
-                        "people_involved": ["Alice"]
+                        "people_involved": ["Alice"],
+                        "artifact_counts": {"Alice": {"Ticket": 1}}
                     },
                     {
                         "label": "P2",
                         "start": "2026-01-03T09:00:00",
                         "end": "2026-01-05T17:00:00",
                         "description": "P2",
-                        "people_involved": ["Bob"]
+                        "people_involved": ["Bob"],
+                        "artifact_counts": {"Bob": {"Ticket": 1}}
                     }
                 ]
             }
@@ -347,14 +356,30 @@ class TestOrchestratorOutput:
         assert len(result.meta.phases) == 2
         assert len(result.artifacts) >= 1
 
-    def test_orchestrator_count_hint_evaluated(self):
-        """Expression 'len_people * 3' with 5 people = 15 count passed to generator."""
-        five_people = InputSchema(
+    def test_orchestrator_uses_artifact_counts(self):
+        """Generation count is driven by phase.artifact_counts, not generation_hints."""
+        decomp_with_counts = r"""{
+            "reasoning": "Single phase with counts.",
+            "decomposition": {
+                "phases": [
+                    {
+                        "label": "Sprint",
+                        "start": "2026-01-01T09:00:00",
+                        "end": "2026-01-07T17:00:00",
+                        "description": "The sprint",
+                        "people_involved": ["Alice", "Bob"],
+                        "artifact_counts": {
+                            "Alice": {"Ticket": 3, "Goal": 2},
+                            "Bob": {"Ticket": 1}
+                        }
+                    }
+                ]
+            }
+        }"""
+        single_phase_input = InputSchema(
             people=[
-                Person(
-                    name=f"Person {i}", title="Dev", description="", relationships=[]
-                )
-                for i in range(5)
+                Person(name="Alice", title="Dev", description="", relationships=[]),
+                Person(name="Bob", title="QA", description="", relationships=[]),
             ],
             timeframe=Timeframe(
                 start=datetime(2026, 1, 1, 9, 0, 0),
@@ -366,19 +391,47 @@ class TestOrchestratorOutput:
                     name="Ticket",
                     fields={"title": "str"},
                     generation_hints=GenerationHints(
-                        count="len_people * 3", ordering="sequential"
+                        count="ignored", ordering="sequential"
+                    ),
+                ),
+                ArtifactDefinition(
+                    name="Goal",
+                    fields={"title": "str"},
+                    generation_hints=GenerationHints(
+                        count="also ignored", ordering="sequential"
                     ),
                 ),
             ],
             options=Options(temperature=0.0, skip_validation=True),
         )
-        # Orchestrator should evaluate count hint (15) and pass it as generation_hints
-        # 1 decomposer + 1 generator = 2 CoT calls × 2 = 4 LM calls
-        responses = [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 2
-        lm = MockLM(responses)
+        # Decomposer reads artifact_counts from the mock response; generator is called
+        # for each artifact type with the summed count (Ticket: 4, Goal: 2).
+        gen_ticket = r"""{
+            "reasoning": "Generating tickets.",
+            "new_artifacts": [
+              {"created_at": "2026-01-02T12:00", "fields": {"title": "T1"},
+               "references": []},
+              {"created_at": "2026-01-02T12:01", "fields": {"title": "T2"},
+               "references": []},
+              {"created_at": "2026-01-02T12:02", "fields": {"title": "T3"},
+               "references": []},
+              {"created_at": "2026-01-02T12:03", "fields": {"title": "T4"},
+               "references": []}
+            ]
+        }"""
+        gen_goal = r"""{
+            "reasoning": "Generating goals.",
+            "new_artifacts": [
+              {"created_at": "2026-01-02T12:00", "fields": {"title": "G1"},
+               "references": []},
+              {"created_at": "2026-01-02T12:01", "fields": {"title": "G2"},
+               "references": []}
+            ]
+        }"""
+        lm = MockLM([decomp_with_counts] * 2 + [gen_ticket] * 2 + [gen_goal] * 2)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
-        result = orch(five_people)
+        result = orch(single_phase_input)
 
         assert isinstance(result, OutputSchema)
-        assert len(result.artifacts) > 0  # artifacts generated from canned response
+        assert len(result.artifacts) == 6  # 4 Tickets + 2 Goals

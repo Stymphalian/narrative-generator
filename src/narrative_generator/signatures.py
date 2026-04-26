@@ -35,7 +35,13 @@ class NarrativeDecomposer(dspy.Signature):
     )
 
     decomposition: DecompositionSchema = dspy.OutputField(
-        desc="Chronological breakdown of the narrative into phases"
+        desc="Chronological breakdown of the narrative into phases. "
+        "Each phase must include an 'artifact_counts' field — "
+        "a dict mapping each person's name to a dict of "
+        "{artifact_type_name: number_of_instances_to_generate}. "
+        "Use the artifact_definitions to determine which types exist. "
+        "Distribute counts based on each person's role and activity "
+        "in that phase."
     )
 
 
@@ -58,7 +64,11 @@ class ArtifactGenerator(dspy.Signature):
         desc="Map of field name → type token"
     )
     generation_hints: GenerationHints = dspy.InputField(
-        desc="Hints controlling quantity and temporal style"
+        desc=(
+            "Per-person artifact_counts and temporal ordering. "
+            "Generate exactly the requested number of artifacts per person, "
+            "distributing them as indicated."
+        )
     )
     previous_artifacts: list[GeneratedArtifact] = dspy.InputField(
         desc="Already‑generated artifacts (for cross‑referencing)"
@@ -66,7 +76,8 @@ class ArtifactGenerator(dspy.Signature):
 
     new_artifacts: list[GeneratedArtifact] = dspy.OutputField(
         desc="New artifact instances, each with created_at (ISO-8601), "
-        "fields (object), and references (list of artifact names/titles)"
+        "fields (object), and references (list of artifact names/titles). "
+        "The count of artifacts should match the sum of artifact_counts."
     )
 
 

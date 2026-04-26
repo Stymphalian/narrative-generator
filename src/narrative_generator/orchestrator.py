@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import json
-import re
 import uuid
 from datetime import datetime, timezone
 
 import structlog
-from mathparse import mathparse
 
 log = structlog.get_logger()
 
@@ -61,21 +59,31 @@ class NarrativeOrchestrator(dspy.Module):
 
         # ── 2. Per‑phase generation ──────────────────────────────────────
         generated_artifacts: list[GeneratedArtifact] = []
-        days = (input_data.timeframe.end - input_data.timeframe.start).days
-        len_people = len(input_data.people)
 
         for phase in phases:
             log.info(f"  Phase: {phase.label} ({len(phase.people_involved)} people)")
             for art_def in input_data.artifacts:
-                count = self._eval_count(
-                    art_def.generation_hints.count, len_people, days
+                # Build per-person counts for this artifact type from the phase.
+                person_counts: dict[str, int] = {
+                    person: phase.artifact_counts.get(person, {}).get(art_def.name, 0)
+                    for person in phase.people_involved
+                }
+                # Filter out people with zero count
+                person_counts = {k: v for k, v in person_counts.items() if v > 0}
+                # Fallback: if no counts defined, give 1 to each person
+                if not person_counts:
+                    person_counts = {p: 1 for p in phase.people_involved}
+
+                total = sum(person_counts.values())
+                log.info(
+                    f"    Generating {art_def.name} (total={total}, "
+                    f"per-person={person_counts})..."
                 )
-                log.info(f"    Generating {art_def.name} (count={count})...")
 
                 new_raw: list[GeneratedArtifact] = self._generate(
                     phase,
                     art_def,
-                    count,
+                    person_counts,
                     generated_artifacts,
                     retries=input_data.options.generation_retries,
                 )
@@ -163,17 +171,6 @@ class NarrativeOrchestrator(dspy.Module):
 
     # ── Internal helpers ──────────────────────────────────────────────
 
-    @staticmethod
-    def _eval_count(count_expr: str, len_people: int, days: int) -> int:
-        """Evaluate a count expression safely using mathparse."""
-
-        expr = re.sub(r"\blen_people\b", str(len_people), count_expr)
-        expr = re.sub(r"\bdays\b", str(days), expr)
-        try:
-            return max(1, int(mathparse.parse(expr)))
-        except Exception:
-            return 1
-
     def _decompose(self, input_data: InputSchema) -> list[Phase]:
         """Call the decomposer LM and return a list of Phase objects."""
         result = self.decomposer(
@@ -191,7 +188,7 @@ class NarrativeOrchestrator(dspy.Module):
         self,
         phase: Phase,
         art_def: ArtifactDefinition,
-        count: int,
+        person_counts: dict[str, int],
         previous_artifacts: list[GeneratedArtifact],
         retries: int = 2,
     ) -> list[GeneratedArtifact]:
@@ -200,7 +197,7 @@ class NarrativeOrchestrator(dspy.Module):
         Retries up to *retries* times if the LM response cannot be parsed.
         """
         hints = GenerationHints(
-            count=str(count),
+            artifact_counts=person_counts,
             ordering=art_def.generation_hints.ordering,
         )
 

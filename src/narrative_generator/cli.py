@@ -10,6 +10,7 @@ python -m narrative_generator.cli path/to/input.json
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -18,10 +19,7 @@ import click
 import dspy
 import structlog
 
-from narrative_generator.generator import (
-    NarrativeGenerator,
-    validate_input,
-)
+from narrative_generator.generator import NarrativeGenerator, validate_input
 
 
 @click.command()
@@ -58,8 +56,11 @@ def main(
 
     # ── Configure logging ─────────────────────────────────────────────
     structlog.configure(
-        processors=[structlog.dev.ConsoleRenderer()],
-        wrapper_class=structlog.BoundLogger,
+        processors=[
+            structlog.stdlib.add_log_level,
+            structlog.dev.ConsoleRenderer(),
+        ],
+        wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),
         context_class=dict,
         logger_factory=structlog.PrintLoggerFactory(),
         cache_logger_on_first_use=True,

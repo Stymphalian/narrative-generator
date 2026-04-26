@@ -38,12 +38,18 @@ class Timeframe(BaseModel):
 
 
 class GenerationHints(BaseModel):
-    """Hints controlling quantity and temporal style of generated artifacts."""
+    """Hints controlling per-person counts and temporal style."""
 
     count: str = Field(
         default="len_people",
+        deprecated=True,
+        description="(Deprecated — use artifact_counts instead)",
+    )
+    artifact_counts: dict[str, int] = Field(
+        default_factory=dict,
         description=(
-            "Python expression yielding an int; " "injected vars: len_people, days"
+            "Per-person generation counts for this artifact type, "
+            "e.g. {\"Alice\": 3, \"Bob\": 2}"
         ),
     )
     ordering: Literal["sequential", "interleaved", "random"] = Field(
@@ -131,13 +137,32 @@ class InputSchema(BaseModel):
 
 
 class Phase(BaseModel):
-    """A single phase in the decomposed narrative."""
+    """A single phase in the decomposed narrative.
 
-    label: str
-    start: datetime
-    end: datetime
-    description: str
-    people_involved: list[str]
+    In addition to temporal bounds, each phase carries an ``artifact_counts``
+    mapping — ``{person_name: {artifact_type_name: count}}`` — that the
+    decomposer LLM decides based on the narrative and artifact definitions.
+    These per-person, per-type counts drive artifact generation.
+    """
+
+    label: str = Field(
+        description="Short human-readable label, e.g. 'Week 1 — Research'"
+    )
+    start: datetime = Field(description="Phase start datetime (ISO-8601)")
+    end: datetime = Field(description="Phase end datetime (ISO-8601)")
+    description: str = Field(
+        description="Freeform prose describing what happens in this phase"
+    )
+    people_involved: list[str] = Field(
+        description="Names of people active in this phase"
+    )
+    artifact_counts: dict[str, dict[str, int]] = Field(
+        default_factory=dict,
+        description=(
+            "Per-person, per-artifact-type generation counts. "
+            "Format: {person_name: {artifact_type_name: count}}"
+        ),
+    )
 
 
 class DecompositionSchema(BaseModel):
