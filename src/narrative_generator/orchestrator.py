@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import uuid
 from datetime import datetime, timezone
-from typing import Any
-from uuid import UUID
 
 import structlog
 from mathparse import mathparse
@@ -19,7 +18,6 @@ from narrative_generator.post_process import PostProcessor
 from narrative_generator.schemas import (
     ArtifactDefinition,
     ArtifactInstance,
-    ConstraintViolation,
     DecompositionSchema,
     GeneratedArtifact,
     GenerationHints,
@@ -34,122 +32,6 @@ from narrative_generator.signatures import (
     CoherenceValidator,
     NarrativeDecomposer,
 )
-
-
-def _parse_artifact_list(raw: Any) -> list | None:
-    """Try to parse *raw* as a list of artifact dicts.
-
-    Handles various formats the LM might return:
-    - Already a Python list (parsed by DSPy JSON adapter)
-    - Valid JSON string (double quotes)
-    - Markdown code-fenced JSON (```json ... ```)
-    - Python repr string (single quotes)
-    - A JSON object wrapping the array under keys like "artifacts"
-    """
-    if isinstance(raw, list):
-        return raw
-    if not isinstance(raw, str):
-        return None
-
-    text = raw.strip()
-
-    # ── Strip markdown code fences ─────────────────────────────────────
-    import re
-
-    if text.startswith("```"):
-        # Remove opening fence (possibly ```json, ```python, or just ```)
-        text = re.sub(r"^```[a-z]*\s*\n?", "", text)
-        # Remove closing fence
-        text = re.sub(r"\n?```\s*$", "", text)
-        text = text.strip()
-
-    # ── Strip leading/trailing whitespace and control characters ───────
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
-
-    # ── Try valid JSON first ───────────────────────────────────────────
-    try:
-        result = json.loads(text)
-        if isinstance(result, list):
-            return result
-    except json.JSONDecodeError:
-        pass
-
-    # ── Handle Python repr (single quotes) for both lists and objects ──
-    def _convert_py_repr_to_json(s: str) -> str | None:
-        """Convert Python repr-style single-quoted strings to valid JSON."""
-        try:
-            # 1. Replace single-quoted keys:  {'key': → {"key":
-            converted = re.sub(r"'(\w+)'\s*:", r'"\1":', s)
-            # 2. Replace single-quoted string values:  : 'value' → : "value"
-            converted = re.sub(r":\s*'([^']*)'", r': "\1"', converted)
-            # 3. Replace remaining single quotes with double (covers other cases)
-            converted = converted.replace("'", '"')
-            return converted
-        except re.error:
-            return None
-
-    # Try object-wrapping patterns: the LM may return a dict like
-    # {"artifacts": [...]} or {"new_artifacts": [...]} instead of bare array
-    def _unwrap_object(text: str) -> str | None:
-        """If text is a JSON object, try to extract a top-level array value."""
-        try:
-            obj = json.loads(text)
-            if isinstance(obj, dict):
-                for key in ("artifacts", "new_artifacts", "items", "data", "result"):
-                    val = obj.get(key)
-                    if isinstance(val, list):
-                        return json.dumps(val)
-                    if isinstance(val, str):
-                        # The value might itself be a JSON-encoded string
-                        inner = val.strip()
-                        if inner.startswith("["):
-                            return inner
-        except json.JSONDecodeError:
-            pass
-        return None
-
-    unwrapped = _unwrap_object(text)
-    if unwrapped is not None:
-        return json.loads(unwrapped)
-
-    # For object-like text, try the Python repr conversion then unwrap
-    if text.startswith("{") and (text.endswith("}") or text.endswith("}]")):
-        converted = _convert_py_repr_to_json(text)
-        if converted:
-            try:
-                unwrapped = _unwrap_object(converted)
-                if unwrapped is not None:
-                    return json.loads(unwrapped)
-            except (json.JSONDecodeError, TypeError):
-                pass
-
-    # Try Python repr conversion for bare arrays
-    if text.startswith("[") and text.endswith("]"):
-        converted = _convert_py_repr_to_json(text)
-        if converted:
-            try:
-                result = json.loads(converted)
-                if isinstance(result, list):
-                    return result
-            except json.JSONDecodeError:
-                pass
-
-    # ── Last resort: try python literal eval for complex repr patterns ─
-    try:
-        import ast
-
-        parsed = ast.literal_eval(text)
-        if isinstance(parsed, list):
-            return parsed
-        if isinstance(parsed, dict):
-            for key in ("artifacts", "new_artifacts", "items", "data", "result"):
-                val = parsed.get(key)
-                if isinstance(val, list):
-                    return val
-    except (ValueError, SyntaxError, MemoryError, RecursionError):
-        pass
-
-    return None
 
 
 class NarrativeOrchestrator(dspy.Module):
@@ -178,8 +60,7 @@ class NarrativeOrchestrator(dspy.Module):
         phases = self._decompose(input_data)
 
         # ── 2. Per‑phase generation ──────────────────────────────────────
-        all_raw: list[dict] = []
-        all_violations: list[ConstraintViolation] = []
+        generated_artifacts: list[GeneratedArtifact] = []
         days = (input_data.timeframe.end - input_data.timeframe.start).days
         len_people = len(input_data.people)
 
@@ -191,44 +72,40 @@ class NarrativeOrchestrator(dspy.Module):
                 )
                 log.info(f"    Generating {art_def.name} (count={count})...")
 
-                new_raw = self._generate(
+                new_raw: list[GeneratedArtifact] = self._generate(
                     phase,
                     art_def,
                     count,
-                    all_raw,
+                    generated_artifacts,
                     retries=input_data.options.generation_retries,
                 )
 
                 if new_raw:
                     log.info(f"    -> {len(new_raw)} {art_def.name}(s) generated")
-                    for art in new_raw:
-                        art.setdefault("created_at", phase.start.isoformat())
-                        art["type"] = art_def.name
-                    all_raw.extend(new_raw)
+                    generated_artifacts.extend(new_raw)
                 else:
                     log.warning(f"    -> No {art_def.name}(s) generated")
 
         # ── 3. Global post-processing ────────────────────────────────────
-        log.info(f"  Post-processing {len(all_raw)} total artifacts...")
+        log.info(f"  Post-processing {len(generated_artifacts)} total artifacts...")
         pp = PostProcessor(input_data)
-        all_raw = pp.assign_uuids(all_raw)
-        all_raw, ref_warnings = pp.resolve_references(all_raw)
+        generated_artifacts, ref_warnings = pp.resolve_references(generated_artifacts)
         for w in ref_warnings:
             log.warning(f"  Reference warning: {w}")
-        all_violations = pp.validate_constraints(all_raw)
+        all_violations = pp.validate_constraints(generated_artifacts)
         if all_violations:
             log.warning(f"  {len(all_violations)} constraint violation(s) found")
         else:
             log.info("  No constraint violations")
-        all_artifacts = []
-        for art in all_raw:
+        all_artifacts: list[ArtifactInstance] = []
+        for art in generated_artifacts:
             all_artifacts.append(
                 ArtifactInstance(
-                    type=art.get("type", ""),
-                    id=UUID(art["id"]),
-                    created_at=art["created_at"],
-                    fields=art.get("fields", {}),
-                    references=art.get("references", []),
+                    type=art.type,
+                    id=uuid.UUID(art.artifact_id),
+                    created_at=datetime.fromisoformat(art.created_at),
+                    fields=art.fields,
+                    references=art.references,
                 )
             )
 
@@ -262,6 +139,7 @@ class NarrativeOrchestrator(dspy.Module):
                         a if isinstance(a, ArtifactInstance) else ArtifactInstance(**a)
                         for a in corrected
                     ]
+                    all_artifacts.sort(key=lambda a: a.created_at)
                 if summary:
                     validation.warnings.append(summary)
                     validation.coherence_changes.append(summary)
@@ -314,10 +192,10 @@ class NarrativeOrchestrator(dspy.Module):
         phase: Phase,
         art_def: ArtifactDefinition,
         count: int,
-        previous_artifacts: list[dict],
+        previous_artifacts: list[GeneratedArtifact],
         retries: int = 2,
-    ) -> list[dict]:
-        """Call the generator LM and return raw artifact dicts.
+    ) -> list[GeneratedArtifact]:
+        """Call the generator LM and return pre-processed artifact models.
 
         Retries up to *retries* times if the LM response cannot be parsed.
         """
@@ -325,7 +203,6 @@ class NarrativeOrchestrator(dspy.Module):
             count=str(count),
             ordering=art_def.generation_hints.ordering,
         )
-        prev = [GeneratedArtifact(**a) for a in previous_artifacts]
 
         for attempt in range(retries + 1):
             result = None
@@ -339,7 +216,7 @@ class NarrativeOrchestrator(dspy.Module):
                     artifact_name=art_def.name,
                     field_schema=art_def.fields,
                     generation_hints=hints,
-                    previous_artifacts=prev,
+                    previous_artifacts=previous_artifacts,
                 )
 
                 if attempt > 0:
@@ -347,42 +224,28 @@ class NarrativeOrchestrator(dspy.Module):
                     log.warning(f"    Retry {attempt}/{retries} for {art_def.name}...")
 
                 result = self.generator(**kwargs)
-                raw = result.new_artifacts
+                raw: list[GeneratedArtifact] = result.new_artifacts
 
-                # DSPy should have parsed the output into list[GeneratedArtifact].
-                # If it fell back to a string, use the legacy parser.
-                if isinstance(raw, str):
-                    parsed = _parse_artifact_list(raw)
-                    if parsed is not None:
-                        for item in parsed:
-                            item["type"] = art_def.name
-                        return parsed
+                if not isinstance(raw, list):
                     if attempt < retries:
                         log.warning(
                             f"    Parse failed for {art_def.name}, "
                             f"attempt {attempt + 1}/{retries + 1}"
                         )
-                        log.warning(f"    Raw preview: {raw[:300]}")
+                        log.warning(
+                            "    Raw type=%s, preview=%s",
+                            type(raw).__name__,
+                            str(raw)[:200],
+                        )
                     else:
                         log.warning(f"    All retries exhausted for {art_def.name}")
-                elif isinstance(raw, list):
-                    raw_dicts = []
-                    for ga in raw:
-                        d = ga.model_dump() if hasattr(ga, "model_dump") else dict(ga)
-                        d["type"] = art_def.name
-                        raw_dicts.append(d)
-                    return raw_dicts
+                    continue
 
-                if attempt < retries:
-                    raw_preview = (
-                        str(raw)[:300] if isinstance(raw, str) else str(raw)[:300]
-                    )
-                    log.warning(
-                        f"    Unexpected type for {art_def.name}: {type(raw).__name__}"
-                    )
-                    log.warning(f"    Raw preview: {raw_preview}")
-                else:
-                    log.warning(f"    All retries exhausted for {art_def.name}")
+                # Good response — assign type and artifact_id for post-processing
+                for ga in raw:
+                    ga.type = art_def.name
+                    ga.artifact_id = str(uuid.uuid4())
+                return raw
 
             except Exception as e:
                 if result is not None:

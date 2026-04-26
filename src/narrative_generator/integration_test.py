@@ -14,13 +14,8 @@ from uuid import UUID
 import dspy
 import pytest
 
-from narrative_generator.generator import (
-    NarrativeGenerator,
-    validate_input,
-)
-from narrative_generator.schemas import (
-    OutputSchema,
-)
+from narrative_generator.generator import NarrativeGenerator, validate_input
+from narrative_generator.schemas import OutputSchema
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
