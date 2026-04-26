@@ -1,0 +1,52 @@
+{
+  "people": [
+    {
+      "name": "Carol",
+      "title": "Writer",
+      "description": "A technical writer documenting a new API",
+      "relationships": []
+    }
+  ],
+  "timeframe": {
+    "start": "2026-03-01T09:00:00",
+    "end": "2026-03-10T17:00:00"
+  },
+  "narrative": "Carol writes documentation for a new REST API. She covers authentication, endpoints, error handling, and provides code examples.",
+  "decomposition": {
+    "phases": [
+      {
+        "label": "Week 1 — API Overview",
+        "start": "2026-03-01T09:00:00",
+        "end": "2026-03-05T17:00:00",
+        "description": "Carol drafts the API overview and authentication sections",
+        "people_involved": ["Carol"]
+      },
+      {
+        "label": "Week 2 — Endpoints & Examples",
+        "start": "2026-03-06T09:00:00",
+        "end": "2026-03-10T17:00:00",
+        "description": "Carol documents each endpoint and writes code examples",
+        "people_involved": ["Carol"]
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "name": "DocSection",
+      "fields": {
+        "title": "str",
+        "word_count": "int"
+      },
+      "constraints": {},
+      "generation_hints": {
+        "count": "4",
+        "ordering": "sequential"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.7,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./output.json"
+  }
+}

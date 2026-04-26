@@ -1,0 +1,30 @@
+{
+  "people": [
+    {
+      "name": "Bob",
+      "title": "Designer",
+      "description": "A freelance designer",
+      "relationships": []
+    }
+  ],
+  "timeframe": {
+    "start": "2026-02-01T09:00:00",
+    "end": "2026-02-05T18:00:00"
+  },
+  "narrative": "Bob designs a new logo for a client. He sketches concepts, iterates on feedback, and delivers the final files.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Deliverable",
+      "fields": {
+        "name": "str",
+        "format": "str"
+      },
+      "constraints": {},
+      "generation_hints": {
+        "count": "2",
+        "ordering": "sequential"
+      }
+    }
+  ]
+}

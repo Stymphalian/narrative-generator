@@ -1,0 +1,33 @@
+{
+  "people": [
+    {
+      "name": "Grace",
+      "title": "Analyst",
+      "description": "A data analyst",
+      "relationships": []
+    }
+  ],
+  "timeframe": {
+    "start": "2026-08-01T09:00:00",
+    "end": "2026-08-05T17:00:00"
+  },
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Report",
+      "fields": {
+        "title": "str"
+      },
+      "constraints": {},
+      "generation_hints": {
+        "count": "1",
+        "ordering": "sequential"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.7,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./output.json"
+  }
+}

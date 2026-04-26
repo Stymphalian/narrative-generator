@@ -1,0 +1,30 @@
+{
+  "people": [
+    {
+      "name": "Frank",
+      "title": "PM",
+      "description": "A project manager",
+      "relationships": []
+    }
+  ],
+  "timeframe": {
+    "start": "2026-06-01T09:00:00",
+    "end": "2026-06-05T17:00:00"
+  },
+  "narrative": "Frank plans the next sprint and assigns tasks to the team.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "SprintTask",
+      "fields": {
+        "title": "str",
+        "assignee": "str"
+      },
+      "constraints": {},
+      "generation_hints": {
+        "count": "3",
+        "ordering": "random"
+      }
+    }
+  ]
+}

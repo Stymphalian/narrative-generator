@@ -1,0 +1,62 @@
+{
+  "people": [
+    {
+      "name": "Jasper Hunts",
+      "title": "Warrior",
+      "description": "Party leader, strong and dependable, carries the ancestral sword",
+      "relationships": ["Childhood friend of Yuki Nagano"]
+    },
+    {
+      "name": "Yuki Nagano",
+      "title": "Esper",
+      "description": "Esper agent with psychic abilities, quiet but deadly",
+      "relationships": ["Childhood friend of Jasper Hunts"]
+    }
+  ],
+  "timeframe": {
+    "start": "1000-06-01T06:00:00",
+    "end": "1000-06-07T22:00:00"
+  },
+  "narrative": "Jasper and Yuki venture into the Whispering Woods to find the lost Crystal of Elara. They face challenges including a troll bridge, a riddle door, and a betrayal by a forest spirit.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Quest",
+      "fields": {
+        "title": "str",
+        "description": "str",
+        "assigned_to": "list[str]",
+        "reward": "str"
+      },
+      "constraints": {
+        "assigned_to": "must_be_person_list"
+      },
+      "generation_hints": {
+        "count": "3",
+        "ordering": "sequential"
+      }
+    },
+    {
+      "name": "Event",
+      "fields": {
+        "title": "str",
+        "description": "str",
+        "participants": "list[str]",
+        "outcome": "str"
+      },
+      "constraints": {
+        "participants": "must_be_person_list"
+      },
+      "generation_hints": {
+        "count": "6",
+        "ordering": "interleaved"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.0,
+    "seed": 42,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./fantasy_output.json"
+  }
+}

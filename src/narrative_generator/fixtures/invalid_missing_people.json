@@ -1,0 +1,26 @@
+{
+  "timeframe": {
+    "start": "2026-07-01T09:00:00",
+    "end": "2026-07-05T17:00:00"
+  },
+  "narrative": "This input has no people key.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Task",
+      "fields": {
+        "title": "str"
+      },
+      "constraints": {},
+      "generation_hints": {
+        "count": "1",
+        "ordering": "sequential"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.7,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./output.json"
+  }
+}

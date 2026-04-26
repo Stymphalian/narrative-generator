@@ -1,0 +1,98 @@
+{
+  "people": [
+    {
+      "name": "Jordan Yu",
+      "title": "CEO",
+      "description": "Leader of ACME Corp, a smart‑watch startup targeting the US market",
+      "relationships": ["Manager of Crystal Yu", "Manager of Peter Scorsbi"]
+    },
+    {
+      "name": "Crystal Yu",
+      "title": "Director",
+      "description": "Engineering director overseeing both software and hardware teams",
+      "relationships": ["Manager of Tony Angerilli", "Manager of Max Parementier", "Reports to Jordan Yu"]
+    },
+    {
+      "name": "Tony Angerilli",
+      "title": "SWE II",
+      "description": "Lead hardware engineer working on the wristband interlocking mechanism CAD",
+      "relationships": ["Reports to Crystal Yu"]
+    },
+    {
+      "name": "Max Parementier",
+      "title": "SWE II",
+      "description": "Software engineer focused on watch‑face rendering and UI",
+      "relationships": ["Reports to Crystal Yu"]
+    },
+    {
+      "name": "Peter Scorsbi",
+      "title": "Sales",
+      "description": "Handles investor relations and pitch deck preparation",
+      "relationships": ["Reports to Jordan Yu"]
+    }
+  ],
+  "timeframe": {
+    "start": "2026-04-02T09:00:00",
+    "end": "2026-04-13T17:00:00"
+  },
+  "narrative": "This team led by Jordan Yu is a small startup building smart watches for the US consumer market. Over this 2‑week sprint the team targets three key deliverables: (1) writing software for custom watch faces, (2) finishing the CAD design of the interlocking wristband mechanism, and (3) creating and presenting the final pitch deck for the investor call at the end of the sprint. The team holds a weekly all‑hands meeting every Monday to discuss progress. Every manager holds a bi‑weekly 1:1 with each direct report.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Ticket",
+      "fields": {
+        "title": "str",
+        "assignee": "str",
+        "creator": "str",
+        "comments": "list[str]"
+      },
+      "constraints": {
+        "assignee": "must_be_person",
+        "creator": "must_be_person"
+      },
+      "generation_hints": {
+        "count": "len_people * 3",
+        "ordering": "interleaved"
+      }
+    },
+    {
+      "name": "Goal",
+      "fields": {
+        "title": "str",
+        "due_date": "datetime",
+        "key_results": "list[str]",
+        "updates": "list[str]"
+      },
+      "constraints": {
+        "due_date": "within_timeframe"
+      },
+      "generation_hints": {
+        "count": "3",
+        "ordering": "sequential"
+      }
+    },
+    {
+      "name": "Meeting",
+      "fields": {
+        "name": "str",
+        "summary": "str",
+        "participants": "list[str]"
+      },
+      "constraints": {
+        "participants": "must_be_person_list"
+      },
+      "generation_hints": {
+        "count": "4",
+        "ordering": "sequential"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.0,
+    "seed": 42,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./output.json",
+    "decomposition_output": "./decomposition.json",
+    "skip_validation": false
+  }
+}

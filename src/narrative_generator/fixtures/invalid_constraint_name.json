@@ -1,0 +1,37 @@
+{
+  "people": [
+    {
+      "name": "Heidi",
+      "title": "Dev",
+      "description": "A developer",
+      "relationships": []
+    }
+  ],
+  "timeframe": {
+    "start": "2026-10-01T09:00:00",
+    "end": "2026-10-05T17:00:00"
+  },
+  "narrative": "This input has an artifact referencing an unknown constraint.",
+  "decomposition": null,
+  "artifacts": [
+    {
+      "name": "Task",
+      "fields": {
+        "title": "str",
+        "assignee": "str"
+      },
+      "constraints": {
+        "assignee": "must_be_unicorn"
+      },
+      "generation_hints": {
+        "count": "1",
+        "ordering": "sequential"
+      }
+    }
+  ],
+  "options": {
+    "temperature": 0.7,
+    "model": "openai/deepseek-v4-flash",
+    "output": "./output.json"
+  }
+}
