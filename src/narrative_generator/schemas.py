@@ -175,3 +175,10 @@ class OutputSchema(BaseModel):
     meta: OutputMeta
     artifacts: list[ArtifactInstance]
     validation: ValidationReport
+
+    def save(self, path: str | Path) -> None:
+        """Serialize this output to a JSON file."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            f.write(self.model_dump_json(indent=2))

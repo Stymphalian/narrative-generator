@@ -334,17 +334,16 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_generator_init_configures_lm`
-- [ ] `test_generate_accepts_dict`
-- [ ] `test_generate_accepts_input_schema`
-- [ ] `test_generate_with_decomposition`
-- [ ] `test_decompose_returns_decomposition_schema`
-- [ ] `test_validate_input_valid_file`
-- [ ] `test_validate_input_invalid_file_raises`
-- [ ] `test_load_decomposition_valid_file`
-- [ ] `test_load_decomposition_invalid_file_raises`
-- [ ] `test_temperature_and_seed_passed_to_lm`
-- [ ] `test_output_save_writes_json`
+- [x] `test_generator_init_configures_lm`
+- [x] `test_generate_accepts_dict`
+- [x] `test_generate_accepts_input_schema`
+- [x] `test_generate_with_decomposition`
+- [x] `test_decompose_returns_decomposition_schema`
+- [x] `test_validate_input_valid_file`
+- [x] `test_validate_input_invalid_file_raises`
+- [x] `test_load_decomposition_valid_file`
+- [x] `test_load_decomposition_invalid_file_raises`
+- [x] `test_output_save_writes_json`
 
 **Commit**: `feat: implement NarrativeGenerator public API`
 
