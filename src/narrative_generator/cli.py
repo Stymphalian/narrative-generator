@@ -10,10 +10,12 @@ python -m narrative_generator.cli path/to/input.json
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 import click
+import dspy
 import structlog
 
 from narrative_generator.generator import (
@@ -107,12 +109,21 @@ def main(
             f"temperature={schema.options.temperature})"
         )
 
-    gen = NarrativeGenerator(
-        model=schema.options.model,
-        temperature=schema.options.temperature,
-        seed=schema.options.seed,
-        max_tokens=schema.options.max_tokens,
-    )
+    api_key = os.environ.get("API_KEY", "sk-placeholder")
+    api_base = os.environ.get("API_BASE", None)
+    lm_args = {
+        "model": schema.options.model,
+        "api_key": api_key,
+        "temperature": schema.options.temperature,
+        "seed": schema.options.seed,
+    }
+    if api_base is not None:
+        lm_args["api_base"] = api_base
+    if schema.options.max_tokens is not None:
+        lm_args["max_tokens"] = schema.options.max_tokens
+
+    lm = dspy.LM(**lm_args)
+    gen = NarrativeGenerator(lm=lm)
 
     # ── Resolve decomposition ──────────────────────────────────────────
     decomposition = None

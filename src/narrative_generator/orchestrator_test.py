@@ -279,8 +279,8 @@ class TestOrchestratorGeneration:
                 ),
             }
         )
-        # 2 phases, each with 1 artifact type
-        responses = [early_gen, late_gen]
+        # 2 phases, each with 1 artifact type (2 LM calls per generator)
+        responses = [early_gen] * 2 + [late_gen] * 2
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
 

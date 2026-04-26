@@ -47,24 +47,11 @@ class ArtifactGenerator(dspy.Signature):
     previous_artifacts: str = dspy.InputField(
         desc="JSON array of already‑generated artifacts (for cross‑referencing)"
     )
-    assigned_ids: str = dspy.InputField(
-        desc="JSON array of pre-assigned UUIDs for this batch, in order. "
-        "Use each UUID as the 'id' field of the corresponding generated artifact."
-    )
-    artifact_manifest: str = dspy.InputField(
-        desc=(
-            "JSON array of {phase, type, id, index} entries for all "
-            "artifacts across all phases. "
-            "Use these IDs when cross-referencing artifacts not yet generated."
-        )
-    )
 
     new_artifacts: str = dspy.OutputField(
         desc="JSON array of new artifact instances. "
-        "Each has: id (use the corresponding UUID from assigned_ids, in order), "
-        "created_at (ISO-8601), fields (object), "
-        "references (list of UUIDs from artifact_manifest or "
-        "previous_artifacts, or empty)"
+        "Each has: created_at (ISO-8601), fields (object), "
+        "references (list of artifact titles/names for cross-referencing)"
     )
 
 

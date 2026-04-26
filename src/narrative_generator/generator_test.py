@@ -104,20 +104,10 @@ class TestLoadDecomposition:
 
 
 class TestNarrativeGeneratorInit:
-    def test_init_configures_lm(self):
-        """NarrativeGenerator.__init__ creates a DSPy LM."""
-        gen = NarrativeGenerator(model="openai/gpt-4o-mini", temperature=0.5, seed=42)
-        assert gen.model == "openai/gpt-4o-mini"
-        assert gen.temperature == 0.5
-        assert gen.seed == 42
-
-    def test_default_temperature(self):
-        gen = NarrativeGenerator()
-        assert gen.temperature == 0.7
-
-    def test_default_model(self):
-        gen = NarrativeGenerator()
-        assert gen.model == "openai/deepseek-v4-flash"
+    def test_init_accepts_lm(self):
+        """NarrativeGenerator.__init__ accepts a dspy.LM."""
+        gen = NarrativeGenerator(lm=dspy.LM(model="openai/gpt-4o-mini"))
+        assert gen.orchestrator is not None
 
 
 class TestNarrativeGeneratorGenerate:
@@ -140,7 +130,7 @@ class TestNarrativeGeneratorGenerate:
         """Generate accepts a raw dict and returns OutputSchema."""
         data = _load("valid_minimal.json")
         data["options"]["output"] = str(tmp_path / "out.json")
-        gen = NarrativeGenerator()
+        gen = NarrativeGenerator(lm=MockLM())
         gen.orchestrator.forward = MagicMock(return_value=self._mock_output())
         result = gen.generate(data)
         assert isinstance(result, OutputSchema)
@@ -149,7 +139,7 @@ class TestNarrativeGeneratorGenerate:
         """Generate accepts an InputSchema and returns OutputSchema."""
         schema = validate_input(FIXTURES_DIR / "valid_minimal.json")
         schema.options.output = tmp_path / "out.json"
-        gen = NarrativeGenerator()
+        gen = NarrativeGenerator(lm=MockLM())
         gen.orchestrator.forward = MagicMock(return_value=self._mock_output())
         result = gen.generate(schema)
         assert isinstance(result, OutputSchema)
@@ -161,7 +151,7 @@ class TestNarrativeGeneratorGenerate:
         data = _load("valid_minimal.json")
         data["options"]["output"] = str(tmp_path / "out.json")
         decomp = load_decomposition(FIXTURES_DIR / "decomposition_phases.json")
-        gen = NarrativeGenerator()
+        gen = NarrativeGenerator(lm=MockLM())
         gen.orchestrator.forward = MagicMock(
             return_value=OutputSchema(
                 meta=OutputMeta(
@@ -183,7 +173,7 @@ class TestNarrativeGeneratorGenerate:
         out_path = tmp_path / "output.json"
         data = _load("valid_minimal.json")
         data["options"]["output"] = str(out_path)
-        gen = NarrativeGenerator()
+        gen = NarrativeGenerator(lm=MockLM())
         gen.orchestrator.forward = MagicMock(return_value=self._mock_output())
         gen.generate(data)
         assert out_path.exists()
@@ -210,7 +200,7 @@ class TestNarrativeGeneratorDecompose:
         from narrative_generator.schemas import OutputMeta, ValidationReport
 
         data = _load("valid_minimal.json")
-        gen = NarrativeGenerator()
+        gen = NarrativeGenerator(lm=MockLM())
         decomp = DecompositionSchema(
             phases=[
                 Phase(

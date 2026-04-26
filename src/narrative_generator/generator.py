@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import cast
 
@@ -21,37 +20,13 @@ class NarrativeGenerator:
     """Main entry point for the narrative artifact generator.
 
     Args:
-        model: DSPy LM model string (default ``"openai/deepseek-v4-flash"``).
-        temperature: Sampling temperature (0.0–1.0, default 0.7).
-        seed: Random seed for deterministic output (default ``None``).
-        max_tokens: Maximum tokens per LM response (None = model maximum/unlimited).
+        lm: A fully configured ``dspy.LM`` instance. The caller is
+            responsible for setting the model, API key, base URL,
+            temperature, seed, and any other LM parameters.
     """
 
-    def __init__(
-        self,
-        model: str = "openai/deepseek-v4-flash",
-        temperature: float = 0.7,
-        seed: int | None = None,
-        max_tokens: int | None = None,
-    ) -> None:
-        self.model = model
-        self.temperature = temperature
-        self.seed = seed
-
-        # Configure the DSPy LM
-        api_key = os.environ.get("DEEPSEEK_API_KEY", "sk-placeholder")
-        lm_kwargs: dict = {
-            "model": model,
-            "api_key": api_key,
-            "api_base": "https://api.deepseek.com",
-            "temperature": temperature,
-            "seed": seed,
-        }
-        if max_tokens is not None:
-            lm_kwargs["max_tokens"] = max_tokens
-        lm = dspy.LM(**lm_kwargs)
+    def __init__(self, lm: dspy.BaseLM) -> None:
         dspy.configure(lm=lm)
-
         self.orchestrator = NarrativeOrchestrator()
 
     # ── Public API ─────────────────────────────────────────────────────

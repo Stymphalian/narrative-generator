@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
+import dspy
 import pytest
 
 from narrative_generator.generator import (
@@ -35,10 +36,20 @@ skip_no_key = pytest.mark.skipif(
 )
 
 MODEL = os.environ.get("NARRATIVE_MODEL", "openai/deepseek-v4-flash")
+API_BASE = os.environ.get("API_BASE", "https://api.deepseek.com")
+API_KEY= os.environ.get("DEEPSEEK_API_KEY", "sk-placeholder")
 
 
 def _gen() -> NarrativeGenerator:
-    return NarrativeGenerator(model=MODEL, temperature=0.0, seed=42)
+    return NarrativeGenerator(
+        lm=dspy.LM(
+            model=MODEL,
+            api_key=API_KEY,
+            api_base=API_BASE,
+            temperature=0.0,
+            seed=42,
+        )
+    )
 
 
 # ── Startup Sprint (shared output) ──────────────────────────────────────────
