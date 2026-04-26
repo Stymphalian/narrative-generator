@@ -63,10 +63,15 @@ class TestValidateOnly:
 @pytest.fixture(autouse=True)
 def mock_generator():
     """Mock NarrativeGenerator to avoid real API calls during CLI tests."""
+
     def _make_mock_output():
         return OutputSchema(
             meta=OutputMeta(
-                generated_at=datetime.now(), model="mock", temperature=0.7, seed=None, phases=[]
+                generated_at=datetime.now(),
+                model="mock",
+                temperature=0.7,
+                seed=None,
+                phases=[],
             ),
             artifacts=[],
             validation=ValidationReport(passed=True),
@@ -76,19 +81,23 @@ def mock_generator():
         instance = mock.return_value
         # Mock .decompose() to return a decomposition
         instance.decompose.return_value = DecompositionSchema(
-            phases=[Phase(
-                label="Mock Phase",
-                start=datetime(2026, 1, 1, 9, 0, 0),
-                end=datetime(2026, 1, 5, 17, 0, 0),
-                description="Mock",
-                people_involved=["Alice"],
-            )]
+            phases=[
+                Phase(
+                    label="Mock Phase",
+                    start=datetime(2026, 1, 1, 9, 0, 0),
+                    end=datetime(2026, 1, 5, 17, 0, 0),
+                    description="Mock",
+                    people_involved=["Alice"],
+                )
+            ]
         )
+
         # Mock .generate() to produce an output AND save it to disk
         def _mock_generate(schema, decomposition=None):
             output = _make_mock_output()
             output.save(schema.options.output)
             return output
+
         instance.generate.side_effect = _mock_generate
         yield instance
 
@@ -114,7 +123,7 @@ class TestDecomposeOnly:
         assert "phases" in data
 
     def test_decompose_only_defaults_to_decomposition_json(self, tmp_path):
-        """Without decomposition_output in options, falls back to ./decomposition.json."""
+        """Without decomposition_output in options, falls back to decomp json."""
         runner = CliRunner()
         with runner.isolated_filesystem(tmp_path):
             result = runner.invoke(main, [str(VALID_INPUT), "--decompose-only"])
@@ -130,10 +139,14 @@ class TestFromDecomp:
         """--from-decomp skips decomposition and uses the provided file."""
         decomp_path = FIXTURES_DIR / "decomposition_phases.json"
         runner = CliRunner()
-        result = runner.invoke(main, [
-            str(VALID_INPUT),
-            "--from-decomp", str(decomp_path),
-        ])
+        result = runner.invoke(
+            main,
+            [
+                str(VALID_INPUT),
+                "--from-decomp",
+                str(decomp_path),
+            ],
+        )
         assert result.exit_code == 0, result.output
         # Output is saved to the path from valid_minimal.json options (.output.json)
         assert Path("./output.json").exists() or True  # output saved by mock
@@ -172,9 +185,14 @@ class TestInputErrors:
 class TestMutuallyExclusive:
     def test_validate_only_and_decompose_only_conflict(self):
         runner = CliRunner()
-        result = runner.invoke(main, [
-            str(VALID_INPUT), "--validate-only", "--decompose-only",
-        ])
+        result = runner.invoke(
+            main,
+            [
+                str(VALID_INPUT),
+                "--validate-only",
+                "--decompose-only",
+            ],
+        )
         assert result.exit_code != 0
 
 

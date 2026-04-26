@@ -1,0 +1,9 @@
+[flake8]
+max-line-length = 88
+extend-ignore = E402
+exclude =
+    .venv,
+    .venv-docker,
+    .pi,
+    .git,
+    __pycache__

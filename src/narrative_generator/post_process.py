@@ -102,7 +102,7 @@ class PostProcessor:
                     else:
                         warnings.append(
                             f"Unresolved reference {ref!r} in artifact "
-                            f"'{art.get('fields', {}).get('title', art.get('id', '?'))}'"
+                            f"{art.get('fields', {}).get('title', art.get('id', '?'))}"
                         )
                         resolved.append(ref)
             art["references"] = resolved

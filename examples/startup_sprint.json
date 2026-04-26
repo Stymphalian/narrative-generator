@@ -51,7 +51,7 @@
         "creator": "must_be_person"
       },
       "generation_hints": {
-        "count": "len_people * 3",
+        "count": "1",
         "ordering": "interleaved"
       }
     },
@@ -67,7 +67,7 @@
         "due_date": "within_timeframe"
       },
       "generation_hints": {
-        "count": "3",
+        "count": "1",
         "ordering": "sequential"
       }
     },
@@ -82,7 +82,7 @@
         "participants": "must_be_person_list"
       },
       "generation_hints": {
-        "count": "4",
+        "count": "1",
         "ordering": "sequential"
       }
     }
@@ -91,8 +91,7 @@
     "temperature": 0.0,
     "seed": 42,
     "model": "openai/deepseek-v4-flash",
-    "output": "./output.json",
-    "decomposition_output": "./decomposition.json",
-    "skip_validation": false
+    "output":"./startup_output.json",
+    "decomposition_output": "./startup_decomposition.json"
   }
 }

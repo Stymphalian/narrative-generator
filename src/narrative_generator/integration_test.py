@@ -6,7 +6,6 @@ They are skipped automatically when the key is unavailable (e.g. in CI).
 Output is cached at the class level to avoid redundant generation calls.
 """
 
-import json
 import os
 from datetime import datetime
 from pathlib import Path
@@ -14,10 +13,13 @@ from uuid import UUID
 
 import pytest
 
-from narrative_generator.generator import NarrativeGenerator, load_decomposition, validate_input
+from narrative_generator.generator import (
+    NarrativeGenerator,
+    load_decomposition,
+    validate_input,
+)
 from narrative_generator.schemas import (
     DecompositionSchema,
-    InputSchema,
     OutputSchema,
 )
 
@@ -26,7 +28,10 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 integration = pytest.mark.integration
 skip_no_key = pytest.mark.skipif(
     not os.environ.get("DEEPSEEK_API_KEY"),
-    reason="DEEPSEEK_API_KEY not set — set it or use `DEEPSEEK_API_KEY=... pytest -m integration`",
+    reason=(
+        "DEEPSEEK_API_KEY not set — set it or use "
+        "`DEEPSEEK_API_KEY=... pytest -m integration`"
+    ),
 )
 
 MODEL = os.environ.get("NARRATIVE_MODEL", "openai/deepseek-v4-flash")
@@ -65,7 +70,7 @@ def fantasy_quest_output():
 @integration
 @skip_no_key
 class TestStartupSprintFullPipeline:
-    """Structural assertions on the startup_sprint example — single generation shared across tests."""
+    """Structural assertions on startup_sprint, one gen shared across tests."""
 
     def test_output_schema_valid(self, startup_sprint_output):
         result = startup_sprint_output
@@ -76,7 +81,9 @@ class TestStartupSprintFullPipeline:
 
     def test_artifacts_have_uuids(self, startup_sprint_output):
         for art in startup_sprint_output.artifacts:
-            assert isinstance(art.id, UUID), f"Artifact {art.fields.get('title', '?')} has no UUID"
+            assert isinstance(
+                art.id, UUID
+            ), f"Artifact {art.fields.get('title', '?')} has no UUID"
 
     def test_references_are_uuids(self, startup_sprint_output):
         for art in startup_sprint_output.artifacts:
@@ -129,17 +136,20 @@ class TestDecomposeOnlyIntegration:
 
     def test_phases_within_timeframe(self, startup_schema, startup_decomp):
         for phase in startup_decomp.phases:
-            assert startup_schema.timeframe.start <= phase.start, \
-                f"{phase.label} starts before overall timeframe"
-            assert phase.end <= startup_schema.timeframe.end, \
-                f"{phase.label} ends after overall timeframe"
+            assert (
+                startup_schema.timeframe.start <= phase.start
+            ), f"{phase.label} starts before overall timeframe"
+            assert (
+                phase.end <= startup_schema.timeframe.end
+            ), f"{phase.label} ends after overall timeframe"
 
     def test_people_involved_are_valid(self, startup_schema, startup_decomp):
         people_names = {p.name for p in startup_schema.people}
         for phase in startup_decomp.phases:
             for person in phase.people_involved:
-                assert person in people_names, \
-                    f"{person!r} in phase {phase.label!r} is not a known person"
+                assert (
+                    person in people_names
+                ), f"{person!r} in phase {phase.label!r} is not a known person"
 
 
 # ── Decomposition round-trip ────────────────────────────────────────────────
@@ -186,8 +196,9 @@ class TestDecompositionRoundtrip:
 
     def test_edited_label_present(self, roundtrip_result):
         phase_labels = [p.label for p in roundtrip_result.meta.phases]
-        assert any("EDITED:" in label for label in phase_labels), \
-            f"Expected edited label in {phase_labels}"
+        assert any(
+            "EDITED:" in label for label in phase_labels
+        ), f"Expected edited label in {phase_labels}"
 
 
 # ── Determinism ─────────────────────────────────────────────────────────────
@@ -223,7 +234,9 @@ class TestDeterministicOutput:
 
     def test_same_fields(self, first_run, second_run):
         for a1, a2 in zip(first_run.artifacts, second_run.artifacts):
-            assert a1.fields == a2.fields, f"Artifacts differ: {a1.fields} != {a2.fields}"
+            assert (
+                a1.fields == a2.fields
+            ), f"Artifacts differ: {a1.fields} != {a2.fields}"
 
 
 # ── Count hints ─────────────────────────────────────────────────────────────
@@ -232,12 +245,16 @@ class TestDeterministicOutput:
 @integration
 @skip_no_key
 class TestArtifactCountHints:
-    """Check that generation_hints.count is approximately honored — single generation."""
+    """Check that generation_hints.count is approximately honored."""
 
     def test_counts_approximate(self, startup_sprint_output):
-        ticket_count = sum(1 for a in startup_sprint_output.artifacts if a.type == "Ticket")
+        ticket_count = sum(
+            1 for a in startup_sprint_output.artifacts if a.type == "Ticket"
+        )
         goal_count = sum(1 for a in startup_sprint_output.artifacts if a.type == "Goal")
-        meeting_count = sum(1 for a in startup_sprint_output.artifacts if a.type == "Meeting")
+        meeting_count = sum(
+            1 for a in startup_sprint_output.artifacts if a.type == "Meeting"
+        )
 
         # Allow ±50% tolerance since LLM output is approximate
         assert 8 <= ticket_count <= 30, f"Expected ~15 Tickets, got {ticket_count}"
@@ -260,18 +277,19 @@ class TestPeopleAssignments:
             assignee = art.fields.get("assignee") or art.fields.get("assigned_to")
             if assignee:
                 if isinstance(assignee, str):
-                    assert assignee in people_names, \
-                        f"Assignee {assignee!r} is not a known person"
+                    assert (
+                        assignee in people_names
+                    ), f"Assignee {assignee!r} is not a known person"
                 elif isinstance(assignee, list):
                     for p in assignee:
-                        assert p in people_names, \
-                            f"Assignee {p!r} is not a known person"
+                        assert (
+                            p in people_names
+                        ), f"Assignee {p!r} is not a known person"
 
             participants = art.fields.get("participants")
             if participants:
                 for p in participants:
-                    assert p in people_names, \
-                        f"Participant {p!r} is not a known person"
+                    assert p in people_names, f"Participant {p!r} is not a known person"
 
 
 # ── Datetime bounds ─────────────────────────────────────────────────────────
@@ -285,8 +303,9 @@ class TestDatetimeBounds:
     def test_created_at_within_timeframe(self, startup_sprint_output):
         schema = validate_input(FIXTURES_DIR / "startup_sprint.json")
         for art in startup_sprint_output.artifacts:
-            assert schema.timeframe.start <= art.created_at <= schema.timeframe.end, \
-                f"Artifact {art.id} created_at {art.created_at} outside timeframe"
+            assert (
+                schema.timeframe.start <= art.created_at <= schema.timeframe.end
+            ), f"Artifact {art.id} created_at {art.created_at} outside timeframe"
 
     def test_datetime_fields_within_timeframe(self, startup_sprint_output):
         schema = validate_input(FIXTURES_DIR / "startup_sprint.json")
@@ -296,8 +315,12 @@ class TestDatetimeBounds:
                     if isinstance(value, str):
                         try:
                             dt = datetime.fromisoformat(value)
-                            assert schema.timeframe.start <= dt <= schema.timeframe.end, \
-                                f"Field {field_name}={value} outside timeframe for artifact {art.id}"
+                            assert (
+                                schema.timeframe.start <= dt <= schema.timeframe.end
+                            ), (
+                                f"Field {field_name}={value} outside "
+                                f"timeframe for artifact {art.id}"
+                            )
                         except (ValueError, TypeError):
                             pass
 
@@ -316,4 +339,6 @@ class TestCrossReferences:
                 try:
                     UUID(ref)
                 except ValueError:
-                    pytest.fail(f"Reference {ref!r} is not a valid UUID in artifact {art.id}")
+                    pytest.fail(
+                        f"Reference {ref!r} is not a valid UUID in artifact {art.id}"
+                    )

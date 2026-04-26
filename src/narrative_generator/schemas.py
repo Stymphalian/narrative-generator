@@ -9,7 +9,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
-
 # ── Input Models ────────────────────────────────────────────────────────────
 
 
@@ -19,7 +18,9 @@ class Person(BaseModel):
     name: str = Field(description="Unique identifier for the person")
     title: str = Field(description="Short label, e.g. 'CEO', 'Warrior'")
     description: str = Field(description="Freeform one-liner describing the person")
-    relationships: list[str] = Field(default_factory=list, description="Freeform relationship strings")
+    relationships: list[str] = Field(
+        default_factory=list, description="Freeform relationship strings"
+    )
 
 
 class Timeframe(BaseModel):
@@ -40,7 +41,9 @@ class GenerationHints(BaseModel):
 
     count: str = Field(
         default="len_people",
-        description="Python expression yielding an int; injected vars: len_people, days",
+        description=(
+            "Python expression yielding an int; " "injected vars: len_people, days"
+        ),
     )
     ordering: Literal["sequential", "interleaved", "random"] = Field(
         default="interleaved",
@@ -77,13 +80,15 @@ class Options(BaseModel):
         default="openai/deepseek-v4-flash",
         description="DSPy LM model string",
     )
-    max_tokens: int = Field(
-        default=16384,
+    max_tokens: int | None = Field(
+        default=None,
         ge=256,
         le=131072,
-        description="Maximum tokens per LM response (default 16384)",
+        description="Maximum tokens per LM response (None = model maximum/unlimited)",
     )
-    output: Path = Field(default=Path("./output.json"), description="Path for output JSON")
+    output: Path = Field(
+        default=Path("./output.json"), description="Path for output JSON"
+    )
     decomposition_output: Path | None = Field(
         default=None,
         description="Path to save/load decomposition JSON",
@@ -96,14 +101,19 @@ class Options(BaseModel):
         default=2,
         ge=0,
         le=10,
-        description="Number of times to retry artifact generation if JSON parsing fails (0 = no retries)",
+        description=(
+            "Number of times to retry artifact generation "
+            "if JSON parsing fails (0 = no retries)"
+        ),
     )
 
 
 class InputSchema(BaseModel):
     """Top-level input model for the narrative generator."""
 
-    people: list[Person] = Field(min_length=1, description="People involved in the narrative")
+    people: list[Person] = Field(
+        min_length=1, description="People involved in the narrative"
+    )
     timeframe: Timeframe
     narrative: str = Field(min_length=1, description="Freeform prose narrative")
     decomposition: dict | None = Field(

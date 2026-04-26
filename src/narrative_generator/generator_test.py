@@ -1,7 +1,6 @@
 """Tests for the NarrativeGenerator public API."""
 
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -124,9 +123,14 @@ class TestNarrativeGeneratorInit:
 class TestNarrativeGeneratorGenerate:
     def _mock_output(self) -> OutputSchema:
         from narrative_generator.schemas import OutputMeta, ValidationReport
+
         return OutputSchema(
             meta=OutputMeta(
-                generated_at=datetime.now(), model="mock", temperature=0.7, seed=None, phases=[]
+                generated_at=datetime.now(),
+                model="mock",
+                temperature=0.7,
+                seed=None,
+                phases=[],
             ),
             artifacts=[],
             validation=ValidationReport(passed=True),
@@ -152,18 +156,25 @@ class TestNarrativeGeneratorGenerate:
 
     def test_generate_with_decomposition(self, tmp_path):
         """Generate accepts an explicit decomposition."""
-        from narrative_generator.schemas import OutputMeta, Phase, ValidationReport
+        from narrative_generator.schemas import OutputMeta, ValidationReport
+
         data = _load("valid_minimal.json")
         data["options"]["output"] = str(tmp_path / "out.json")
         decomp = load_decomposition(FIXTURES_DIR / "decomposition_phases.json")
         gen = NarrativeGenerator()
-        gen.orchestrator.forward = MagicMock(return_value=OutputSchema(
-            meta=OutputMeta(
-                generated_at=datetime.now(), model="mock", temperature=0.7, seed=None, phases=decomp.phases
-            ),
-            artifacts=[],
-            validation=ValidationReport(passed=True),
-        ))
+        gen.orchestrator.forward = MagicMock(
+            return_value=OutputSchema(
+                meta=OutputMeta(
+                    generated_at=datetime.now(),
+                    model="mock",
+                    temperature=0.7,
+                    seed=None,
+                    phases=decomp.phases,
+                ),
+                artifacts=[],
+                validation=ValidationReport(passed=True),
+            )
+        )
         result = gen.generate(data, decomposition=decomp)
         assert isinstance(result, OutputSchema)
 
@@ -197,24 +208,33 @@ class TestNarrativeGeneratorDecompose:
     def test_decompose_returns_decomposition_schema(self):
         """decompose() calls the orchestrator and returns phases."""
         from narrative_generator.schemas import OutputMeta, ValidationReport
+
         data = _load("valid_minimal.json")
         gen = NarrativeGenerator()
         decomp = DecompositionSchema(
-            phases=[Phase(
-                label="Phase 1",
-                start=datetime(2026, 1, 1, 9, 0, 0),
-                end=datetime(2026, 1, 5, 17, 0, 0),
-                description="First phase",
-                people_involved=["Alice"],
-            )]
+            phases=[
+                Phase(
+                    label="Phase 1",
+                    start=datetime(2026, 1, 1, 9, 0, 0),
+                    end=datetime(2026, 1, 5, 17, 0, 0),
+                    description="First phase",
+                    people_involved=["Alice"],
+                )
+            ]
         )
-        gen.orchestrator.forward = MagicMock(return_value=OutputSchema(
-            meta=OutputMeta(
-                generated_at=datetime.now(), model="mock", temperature=0.7, seed=None, phases=decomp.phases
-            ),
-            artifacts=[],
-            validation=ValidationReport(passed=True),
-        ))
+        gen.orchestrator.forward = MagicMock(
+            return_value=OutputSchema(
+                meta=OutputMeta(
+                    generated_at=datetime.now(),
+                    model="mock",
+                    temperature=0.7,
+                    seed=None,
+                    phases=decomp.phases,
+                ),
+                artifacts=[],
+                validation=ValidationReport(passed=True),
+            )
+        )
         result = gen.decompose(data)
         assert isinstance(result, DecompositionSchema)
         assert len(result.phases) == 1

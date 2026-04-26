@@ -1,4 +1,4 @@
-"""NarrativeOrchestrator — DSPy Module wiring decomposition, generation, post-processing, and validation."""
+"""Orchestrates decomposition, generation, post-processing, and validation."""
 
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ from narrative_generator.signatures import (
 )
 
 
-
 def _parse_artifact_list(raw: Any) -> list | None:
     """Try to parse *raw* as a list of artifact dicts.
 
@@ -52,6 +51,7 @@ def _parse_artifact_list(raw: Any) -> list | None:
 
     # ── Strip markdown code fences ─────────────────────────────────────
     import re
+
     if text.startswith("```"):
         # Remove opening fence (possibly ```json, ```python, or just ```)
         text = re.sub(r"^```[a-z]*\s*\n?", "", text)
@@ -133,6 +133,7 @@ def _parse_artifact_list(raw: Any) -> list | None:
     # ── Last resort: try python literal eval for complex repr patterns ─
     try:
         import ast
+
         parsed = ast.literal_eval(text)
         if isinstance(parsed, list):
             return parsed
@@ -152,7 +153,7 @@ class NarrativeOrchestrator(dspy.Module):
 
     Steps:
     1. Decompose the narrative into time‑bound phases (or use a provided decomposition).
-    2. For each phase × artifact type, call the artifact generator with accumulated context.
+    2. For each phase x artifact type, call the generator with accumulated context.
     3. Post‑process each batch (UUIDs, created_at, references, constraints).
     4. Sort artifacts chronologically.
     5. Optionally run coherence validation.
@@ -216,7 +217,10 @@ class NarrativeOrchestrator(dspy.Module):
                 prev_json = json.dumps(all_raw, default=str)
 
                 new_raw = self._generate(
-                    phase, art_def, count, prev_json,
+                    phase,
+                    art_def,
+                    count,
+                    prev_json,
                     assigned_ids=assigned_ids,
                     artifact_manifest=flat_manifest,
                     retries=input_data.options.generation_retries,
@@ -267,7 +271,9 @@ class NarrativeOrchestrator(dspy.Module):
         )
 
         if not input_data.options.skip_validation and all_artifacts:
-            artifacts_json = json.dumps([a.model_dump(mode="json") for a in all_artifacts], default=str)
+            artifacts_json = json.dumps(
+                [a.model_dump(mode="json") for a in all_artifacts], default=str
+            )
             warnings_json = json.dumps(
                 [v.model_dump() for v in all_violations], default=str
             )
@@ -335,16 +341,20 @@ class NarrativeOrchestrator(dspy.Module):
                     )
                 except Exception:
                     count = 1
-                manifest[(phase.label, art_def.name)] = [str(uuid4()) for _ in range(count)]
+                manifest[(phase.label, art_def.name)] = [
+                    str(uuid4()) for _ in range(count)
+                ]
         return manifest
 
     @staticmethod
     def _flat_manifest(manifest: dict[tuple[str, str], list[str]]) -> list[dict]:
-        """Flatten UUID manifest to a list of {phase, type, id, index} dicts for LLM context."""
+        """Flatten UUID manifest to list of {phase, type, id, index} dicts."""
         entries = []
         for (phase_label, art_type), ids in manifest.items():
             for i, uuid_str in enumerate(ids):
-                entries.append({"phase": phase_label, "type": art_type, "id": uuid_str, "index": i})
+                entries.append(
+                    {"phase": phase_label, "type": art_type, "id": uuid_str, "index": i}
+                )
         return entries
 
     @staticmethod
@@ -427,19 +437,32 @@ class NarrativeOrchestrator(dspy.Module):
 
                 # Parsing returned None — the LM response wasn't usable
                 if attempt < retries:
-                    raw_preview = str(raw)[:300] if isinstance(raw, str) else str(raw)[:300]
-                    log.warning(f"    Parse failed for {art_def.name}, attempt {attempt + 1}/{retries + 1}")
+                    raw_preview = (
+                        str(raw)[:300] if isinstance(raw, str) else str(raw)[:300]
+                    )
+                    log.warning(
+                        (
+                            f"    Parse failed for {art_def.name}, "
+                            f"attempt {attempt + 1}/{retries + 1}"
+                        )
+                    )
                     log.warning(f"    Raw preview: {raw_preview}")
                 else:
                     log.warning(f"    All retries exhausted for {art_def.name}")
 
             except Exception as e:
                 if result is not None:
-                    raw_val = getattr(result, 'new_artifacts', 'N/A')
+                    raw_val = getattr(result, "new_artifacts", "N/A")
                     raw_type = type(raw_val).__name__
-                    preview = str(raw_val)[:200] if isinstance(raw_val, (str, list, dict)) else str(raw_val)
+                    preview = (
+                        str(raw_val)[:200]
+                        if isinstance(raw_val, (str, list, dict))
+                        else str(raw_val)
+                    )
                     log.warning(f"  raw type={raw_type}, preview={preview}")
-                log.warning(f"_generate failed for {art_def.name} (attempt {attempt + 1}): {e}")
+                log.warning(
+                    f"_generate failed for {art_def.name} (attempt {attempt + 1}): {e}"
+                )
 
                 if attempt >= retries:
                     return []

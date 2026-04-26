@@ -16,15 +16,28 @@ from pathlib import Path
 import click
 import structlog
 
-from narrative_generator.generator import NarrativeGenerator, load_decomposition, validate_input
+from narrative_generator.generator import (
+    NarrativeGenerator,
+    load_decomposition,
+    validate_input,
+)
 
 
 @click.command()
-@click.argument("input_file", type=click.Path(exists=False, path_type=Path), required=False)
+@click.argument(
+    "input_file", type=click.Path(exists=False, path_type=Path), required=False
+)
 @click.option("--validate-only", is_flag=True, help="Validate input, do not generate")
-@click.option("--decompose-only", is_flag=True, help="Only run decomposition, save to output (or options.decomposition_output)")
-@click.option("--from-decomp", type=click.Path(exists=True, path_type=Path),
-              help="Skip decomposition, use this decomposition file")
+@click.option(
+    "--decompose-only",
+    is_flag=True,
+    help="Only run decomposition, save to output (or options.decomposition_output)",
+)
+@click.option(
+    "--from-decomp",
+    type=click.Path(exists=True, path_type=Path),
+    help="Skip decomposition, use this decomposition file",
+)
 @click.option("--verbose", is_flag=True, help="Print generation progress")
 def main(
     input_file: Path | None,
@@ -41,7 +54,10 @@ def main(
     """
     # ── Validate mutually exclusive flags ───────────────────────────────
     if validate_only and decompose_only:
-        click.echo("Error: --validate-only and --decompose-only cannot be used together.", err=True)
+        click.echo(
+            "Error: --validate-only and --decompose-only cannot be used together.",
+            err=True,
+        )
         sys.exit(1)
 
     # ── Load input ─────────────────────────────────────────────────────
@@ -69,7 +85,10 @@ def main(
     )
 
     if verbose:
-        click.echo(f"Loaded input: {len(schema.people)} people, {len(schema.artifacts)} artifact types")
+        click.echo(
+            f"Loaded input: {len(schema.people)} people, "
+            f"{len(schema.artifacts)} artifact types"
+        )
         click.echo(
             f"Configuration: model={schema.options.model}, "
             f"temperature={schema.options.temperature}, "
@@ -83,7 +102,10 @@ def main(
 
     # ── Create generator ───────────────────────────────────────────────
     if verbose:
-        click.echo(f"Initializing generator (model={schema.options.model}, temperature={schema.options.temperature})")
+        click.echo(
+            f"Initializing generator (model={schema.options.model}, "
+            f"temperature={schema.options.temperature})"
+        )
 
     gen = NarrativeGenerator(
         model=schema.options.model,
@@ -101,7 +123,9 @@ def main(
 
     # ── Decompose only ─────────────────────────────────────────────────
     if decompose_only:
-        output_path = schema.options.decomposition_output or Path("./decomposition.json")
+        output_path = schema.options.decomposition_output or Path(
+            "./decomposition.json"
+        )
         decomp_result = gen.decompose(schema)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, "w") as f:

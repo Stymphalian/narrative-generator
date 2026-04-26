@@ -3,8 +3,6 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-import pytest
-
 from narrative_generator.schemas import (
     ArtifactDefinition,
     InputSchema,
@@ -14,7 +12,6 @@ from narrative_generator.schemas import (
     Timeframe,
 )
 from narrative_generator.post_process import PostProcessor
-
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -71,13 +68,17 @@ class TestAssignUuids:
     def test_does_not_overwrite_existing_id(self):
         pp = PostProcessor(_make_input())
         existing_id = str(uuid4())
-        artifacts = [{"type": "Ticket", "id": existing_id, "fields": {"title": "Fix UI"}}]
+        artifacts = [
+            {"type": "Ticket", "id": existing_id, "fields": {"title": "Fix UI"}}
+        ]
         result = pp.assign_uuids(artifacts)
         assert result[0]["id"] == existing_id
 
     def test_all_unique(self):
         pp = PostProcessor(_make_input())
-        artifacts = [{"type": "Ticket", "fields": {"title": f"Task {i}"}} for i in range(100)]
+        artifacts = [
+            {"type": "Ticket", "fields": {"title": f"Task {i}"}} for i in range(100)
+        ]
         result = pp.assign_uuids(artifacts)
         ids = [a["id"] for a in result]
         assert len(set(ids)) == 100
@@ -91,7 +92,11 @@ class TestResolveReferences:
         pp = PostProcessor(_make_input())
         ref_id = str(uuid4())
         artifacts = [
-            {"type": "Ticket", "id": ref_id, "fields": {"title": "Fix Login Bug", "assignee": "Alice"}},
+            {
+                "type": "Ticket",
+                "id": ref_id,
+                "fields": {"title": "Fix Login Bug", "assignee": "Alice"},
+            },
             {
                 "type": "Ticket",
                 "id": str(uuid4()),
@@ -109,7 +114,11 @@ class TestResolveReferences:
         pp = PostProcessor(_make_input())
         ref_id = str(uuid4())
         artifacts = [
-            {"type": "Ticket", "id": ref_id, "fields": {"title": "Fix Login Bug", "assignee": "Alice"}},
+            {
+                "type": "Ticket",
+                "id": ref_id,
+                "fields": {"title": "Fix Login Bug", "assignee": "Alice"},
+            },
             {
                 "type": "Ticket",
                 "id": str(uuid4()),
@@ -123,7 +132,11 @@ class TestResolveReferences:
     def test_no_match_emits_warning(self):
         pp = PostProcessor(_make_input())
         artifacts = [
-            {"type": "Ticket", "id": str(uuid4()), "fields": {"title": "Fix UI", "assignee": "Alice"}},
+            {
+                "type": "Ticket",
+                "id": str(uuid4()),
+                "fields": {"title": "Fix UI", "assignee": "Alice"},
+            },
             {
                 "type": "Ticket",
                 "id": str(uuid4()),
@@ -139,8 +152,16 @@ class TestResolveReferences:
         id_a = str(uuid4())
         id_b = str(uuid4())
         artifacts = [
-            {"type": "Ticket", "id": id_a, "fields": {"title": "Duplicate Title", "assignee": "Alice"}},
-            {"type": "Ticket", "id": id_b, "fields": {"title": "Duplicate Title", "assignee": "Bob"}},
+            {
+                "type": "Ticket",
+                "id": id_a,
+                "fields": {"title": "Duplicate Title", "assignee": "Alice"},
+            },
+            {
+                "type": "Ticket",
+                "id": id_b,
+                "fields": {"title": "Duplicate Title", "assignee": "Bob"},
+            },
             {
                 "type": "Ticket",
                 "id": str(uuid4()),
@@ -161,7 +182,11 @@ class TestValidateConstraints:
     def test_must_be_person_violation(self):
         pp = PostProcessor(_make_input(people=["Alice", "Bob"]))
         artifacts = [
-            {"type": "Ticket", "id": str(uuid4()), "fields": {"title": "Bug", "assignee": "UnknownPerson"}},
+            {
+                "type": "Ticket",
+                "id": str(uuid4()),
+                "fields": {"title": "Bug", "assignee": "UnknownPerson"},
+            },
         ]
         violations = pp.validate_constraints(artifacts)
         assert len(violations) == 1
@@ -223,7 +248,11 @@ class TestValidateConstraints:
         )
         pp = PostProcessor(_make_input(artifacts=[art_def]))
         artifacts = [
-            {"type": "Event", "id": str(uuid4()), "fields": {"parent_id": "not-a-uuid"}},
+            {
+                "type": "Event",
+                "id": str(uuid4()),
+                "fields": {"parent_id": "not-a-uuid"},
+            },
         ]
         violations = pp.validate_constraints(artifacts)
         assert len(violations) == 1
@@ -240,7 +269,10 @@ class TestProcess:
         phase = _make_phase()
         raw_artifacts = [
             {"type": "Ticket", "fields": {"title": "Fix UI", "assignee": "Alice"}},
-            {"type": "Ticket", "fields": {"title": "Fix Backend", "assignee": "Unknown"}},
+            {
+                "type": "Ticket",
+                "fields": {"title": "Fix Backend", "assignee": "Unknown"},
+            },
         ]
         instances, violations = pp.process(raw_artifacts, phase)
 
@@ -277,7 +309,11 @@ class TestProcess:
         phase = _make_phase()
         target_id = str(uuid4())
         raw_artifacts = [
-            {"type": "Ticket", "id": target_id, "fields": {"title": "Original Task", "assignee": "Alice"}},
+            {
+                "type": "Ticket",
+                "id": target_id,
+                "fields": {"title": "Original Task", "assignee": "Alice"},
+            },
             {
                 "type": "Ticket",
                 "fields": {"title": "Follow-up", "assignee": "Bob"},

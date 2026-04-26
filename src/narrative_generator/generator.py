@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
-
 import dspy
 
 from narrative_generator.orchestrator import NarrativeOrchestrator
@@ -24,7 +22,7 @@ class NarrativeGenerator:
         model: DSPy LM model string (default ``"openai/deepseek-v4-flash"``).
         temperature: Sampling temperature (0.0–1.0, default 0.7).
         seed: Random seed for deterministic output (default ``None``).
-        max_tokens: Maximum tokens per LM response (default 16384).
+        max_tokens: Maximum tokens per LM response (None = model maximum/unlimited).
     """
 
     def __init__(
@@ -32,7 +30,7 @@ class NarrativeGenerator:
         model: str = "openai/deepseek-v4-flash",
         temperature: float = 0.7,
         seed: int | None = None,
-        max_tokens: int = 16384,
+        max_tokens: int | None = None,
     ) -> None:
         self.model = model
         self.temperature = temperature
@@ -40,14 +38,16 @@ class NarrativeGenerator:
 
         # Configure the DSPy LM
         api_key = os.environ.get("DEEPSEEK_API_KEY", "sk-placeholder")
-        lm = dspy.LM(
-            model=model,
-            api_key=api_key,
-            api_base="https://api.deepseek.com",
-            temperature=temperature,
-            max_tokens=max_tokens,
-            seed=seed,
-        )
+        lm_kwargs: dict = {
+            "model": model,
+            "api_key": api_key,
+            "api_base": "https://api.deepseek.com",
+            "temperature": temperature,
+            "seed": seed,
+        }
+        if max_tokens is not None:
+            lm_kwargs["max_tokens"] = max_tokens
+        lm = dspy.LM(**lm_kwargs)
         dspy.configure(lm=lm)
 
         self.orchestrator = NarrativeOrchestrator()

@@ -1,4 +1,4 @@
-"""Tests for DSPy Signatures (NarrativeDecomposer, ArtifactGenerator, CoherenceValidator)."""
+"""Tests for DSPy Signatures."""
 
 import json
 import dspy
@@ -10,12 +10,13 @@ from narrative_generator.signatures import (
     NarrativeDecomposer,
 )
 
-
 # ── Mock helpers ────────────────────────────────────────────────────────────
 
 
 class MockLM(dspy.BaseLM):
-    """A mock LM that returns canned string responses, bypassing DSPy response processing."""
+    """A mock LM that returns canned string responses, bypassing DSPy
+    response processing.
+    """
 
     def __init__(self, response: str):
         self.response = response
@@ -32,62 +33,74 @@ class MockLM(dspy.BaseLM):
 
 
 # Pre-built responses
-DECOMPOSITION_RESPONSE = json.dumps({
-    "reasoning": "The narrative spans two weeks with distinct activities.",
-    "decomposition": json.dumps({
-        "phases": [
+DECOMPOSITION_RESPONSE = json.dumps(
+    {
+        "reasoning": "The narrative spans two weeks with distinct activities.",
+        "decomposition": json.dumps(
             {
-                "label": "Week 1 — Research",
-                "start": "2026-01-01T09:00:00",
-                "end": "2026-01-03T17:00:00",
-                "description": "Research phase",
-                "people_involved": ["Alice"],
-            },
-            {
-                "label": "Week 2 — Build",
-                "start": "2026-01-04T09:00:00",
-                "end": "2026-01-07T17:00:00",
-                "description": "Building phase",
-                "people_involved": ["Alice", "Bob"],
-            },
-        ]
-    }),
-})
+                "phases": [
+                    {
+                        "label": "Week 1 — Research",
+                        "start": "2026-01-01T09:00:00",
+                        "end": "2026-01-03T17:00:00",
+                        "description": "Research phase",
+                        "people_involved": ["Alice"],
+                    },
+                    {
+                        "label": "Week 2 — Build",
+                        "start": "2026-01-04T09:00:00",
+                        "end": "2026-01-07T17:00:00",
+                        "description": "Building phase",
+                        "people_involved": ["Alice", "Bob"],
+                    },
+                ]
+            }
+        ),
+    }
+)
 
-GENERATOR_RESPONSE = json.dumps({
-    "reasoning": "Three tickets are needed for the sprint.",
-    "new_artifacts": json.dumps([
-        {
-            "created_at": "2026-01-02T12:00:00",
-            "fields": {"title": "Task 1", "assignee": "Alice"},
-            "references": [],
-        },
-        {
-            "created_at": "2026-01-02T14:00:00",
-            "fields": {"title": "Task 2", "assignee": "Bob"},
-            "references": [],
-        },
-        {
-            "created_at": "2026-01-03T09:00:00",
-            "fields": {"title": "Task 3", "assignee": "Alice"},
-            "references": [],
-        },
-    ]),
-})
+GENERATOR_RESPONSE = json.dumps(
+    {
+        "reasoning": "Three tickets are needed for the sprint.",
+        "new_artifacts": json.dumps(
+            [
+                {
+                    "created_at": "2026-01-02T12:00:00",
+                    "fields": {"title": "Task 1", "assignee": "Alice"},
+                    "references": [],
+                },
+                {
+                    "created_at": "2026-01-02T14:00:00",
+                    "fields": {"title": "Task 2", "assignee": "Bob"},
+                    "references": [],
+                },
+                {
+                    "created_at": "2026-01-03T09:00:00",
+                    "fields": {"title": "Task 3", "assignee": "Alice"},
+                    "references": [],
+                },
+            ]
+        ),
+    }
+)
 
-VALIDATOR_RESPONSE = json.dumps({
-    "reasoning": "Fixed an invalid person reference.",
-    "corrected_artifacts": json.dumps([
-        {
-            "type": "Ticket",
-            "id": "abc-123",
-            "created_at": "2026-01-02T12:00:00",
-            "fields": {"title": "Fixed Task", "assignee": "Alice"},
-            "references": [],
-        }
-    ]),
-    "validation_summary": "Fixed 1 constraint violation",
-})
+VALIDATOR_RESPONSE = json.dumps(
+    {
+        "reasoning": "Fixed an invalid person reference.",
+        "corrected_artifacts": json.dumps(
+            [
+                {
+                    "type": "Ticket",
+                    "id": "abc-123",
+                    "created_at": "2026-01-02T12:00:00",
+                    "fields": {"title": "Fixed Task", "assignee": "Alice"},
+                    "references": [],
+                }
+            ]
+        ),
+        "validation_summary": "Fixed 1 constraint violation",
+    }
+)
 
 
 # ── Signature field structure tests ──────────────────────────────────────────
@@ -96,12 +109,20 @@ VALIDATOR_RESPONSE = json.dumps({
 class TestNarrativeDecomposerSignature:
     def test_has_correct_fields(self):
         fields = NarrativeDecomposer.model_fields
-        for name in ("narrative", "timeframe_start", "timeframe_end", "people", "artifact_definitions"):
+        for name in (
+            "narrative",
+            "timeframe_start",
+            "timeframe_end",
+            "people",
+            "artifact_definitions",
+        ):
             assert name in fields, f"Missing input field: {name}"
         assert "decomposition" in fields, "Missing output field: decomposition"
 
     def test_decomposition_is_output(self):
-        extra = NarrativeDecomposer.model_fields["decomposition"].json_schema_extra or {}
+        extra = (
+            NarrativeDecomposer.model_fields["decomposition"].json_schema_extra or {}
+        )
         assert extra.get("__dspy_field_type") == "output"
 
 
@@ -109,8 +130,14 @@ class TestArtifactGeneratorSignature:
     def test_has_correct_fields(self):
         fields = ArtifactGenerator.model_fields
         for name in (
-            "phase_label", "phase_description", "phase_start", "phase_end",
-            "people_involved", "artifact_name", "field_schema", "generation_hints",
+            "phase_label",
+            "phase_description",
+            "phase_start",
+            "phase_end",
+            "people_involved",
+            "artifact_name",
+            "field_schema",
+            "generation_hints",
             "previous_artifacts",
         ):
             assert name in fields, f"Missing input field: {name}"
@@ -124,18 +151,30 @@ class TestArtifactGeneratorSignature:
 class TestCoherenceValidatorSignature:
     def test_has_correct_fields(self):
         fields = CoherenceValidator.model_fields
-        for name in ("narrative", "timeframe_start", "timeframe_end", "people_json",
-                      "artifacts_json", "constraint_warnings"):
+        for name in (
+            "narrative",
+            "timeframe_start",
+            "timeframe_end",
+            "people_json",
+            "artifacts_json",
+            "constraint_warnings",
+        ):
             assert name in fields, f"Missing input field: {name}"
         for name in ("corrected_artifacts", "validation_summary"):
             assert name in fields, f"Missing output field: {name}"
 
     def test_corrected_artifacts_is_output(self):
-        extra = CoherenceValidator.model_fields["corrected_artifacts"].json_schema_extra or {}
+        extra = (
+            CoherenceValidator.model_fields["corrected_artifacts"].json_schema_extra
+            or {}
+        )
         assert extra.get("__dspy_field_type") == "output"
 
     def test_validation_summary_is_output(self):
-        extra = CoherenceValidator.model_fields["validation_summary"].json_schema_extra or {}
+        extra = (
+            CoherenceValidator.model_fields["validation_summary"].json_schema_extra
+            or {}
+        )
         assert extra.get("__dspy_field_type") == "output"
 
 
@@ -216,23 +255,27 @@ class TestArtifactGeneratorWithMock:
 
     def test_generator_field_types_preserved(self):
         """Output JSON preserves str, int, datetime, list[str] field values."""
-        inner_artifacts = json.dumps([
-            {
-                "created_at": "2026-01-02T12:00:00",
-                "fields": {
-                    "title": "Complex Task",
-                    "priority": 5,
-                    "tags": ["urgent", "frontend"],
-                    "score": 3.14,
-                    "is_active": True,
+        inner_artifacts = json.dumps(
+            [
+                {
+                    "created_at": "2026-01-02T12:00:00",
+                    "fields": {
+                        "title": "Complex Task",
+                        "priority": 5,
+                        "tags": ["urgent", "frontend"],
+                        "score": 3.14,
+                        "is_active": True,
+                    },
+                    "references": [],
                 },
-                "references": [],
-            },
-        ])
-        response = json.dumps({
-            "reasoning": "One complex task is needed.",
-            "new_artifacts": inner_artifacts,
-        })
+            ]
+        )
+        response = json.dumps(
+            {
+                "reasoning": "One complex task is needed.",
+                "new_artifacts": inner_artifacts,
+            }
+        )
         lm = MockLM(response)
         dspy.settings.configure(lm=lm)
 
@@ -244,10 +287,15 @@ class TestArtifactGeneratorWithMock:
             phase_end="2026-01-07T17:00:00",
             people_involved='["Alice"]',
             artifact_name="Task",
-            field_schema=json.dumps({
-                "title": "str", "priority": "int", "tags": "list[str]",
-                "score": "float", "is_active": "bool",
-            }),
+            field_schema=json.dumps(
+                {
+                    "title": "str",
+                    "priority": "int",
+                    "tags": "list[str]",
+                    "score": "float",
+                    "is_active": "bool",
+                }
+            ),
             generation_hints='{"count": "1", "ordering": "sequential"}',
             previous_artifacts="[]",
         )
@@ -274,7 +322,9 @@ class TestCoherenceValidatorWithMock:
             timeframe_end="2026-01-07T17:00:00",
             people_json='[{"name": "Alice"}]',
             artifacts_json='[{"type": "Ticket", "fields": {"title": "Bug"}}]',
-            constraint_warnings='[{"field": "assignee", "constraint": "must_be_person"}]',
+            constraint_warnings=(
+                '[{"field": "assignee", "constraint": "must_be_person"}]'
+            ),
         )
 
         corrected = json.loads(result.corrected_artifacts)

@@ -44,7 +44,9 @@ class TestMustBePersonList:
         assert check_constraint("must_be_person_list", ["Alice", "Bob"], ctx) is True
 
     def test_one_fails(self, ctx):
-        assert check_constraint("must_be_person_list", ["Alice", "Unknown"], ctx) is False
+        assert (
+            check_constraint("must_be_person_list", ["Alice", "Unknown"], ctx) is False
+        )
 
     def test_empty_list_passes(self, ctx):
         assert check_constraint("must_be_person_list", [], ctx) is True
@@ -87,10 +89,16 @@ class TestWithinTimeframe:
         assert check_constraint("within_timeframe", dt, ctx) is False
 
     def test_exact_start_boundary(self, ctx):
-        assert check_constraint("within_timeframe", datetime(2026, 1, 1, 9, 0, 0), ctx) is True
+        assert (
+            check_constraint("within_timeframe", datetime(2026, 1, 1, 9, 0, 0), ctx)
+            is True
+        )
 
     def test_exact_end_boundary(self, ctx):
-        assert check_constraint("within_timeframe", datetime(2026, 1, 7, 17, 0, 0), ctx) is True
+        assert (
+            check_constraint("within_timeframe", datetime(2026, 1, 7, 17, 0, 0), ctx)
+            is True
+        )
 
     def test_non_datetime_raises(self, ctx):
         with pytest.raises(TypeError):

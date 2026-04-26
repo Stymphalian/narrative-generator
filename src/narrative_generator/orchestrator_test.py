@@ -2,7 +2,6 @@
 
 import json
 from datetime import datetime
-from pathlib import Path
 from uuid import UUID
 
 import dspy
@@ -20,7 +19,6 @@ from narrative_generator.schemas import (
     Timeframe,
 )
 from narrative_generator.orchestrator import NarrativeOrchestrator
-
 
 # ── Mock LM (response queue) ────────────────────────────────────────────────
 
@@ -61,57 +59,69 @@ class MockLM(dspy.BaseLM):
 # ── Fixtures ────────────────────────────────────────────────────────────────
 
 
-DECOMP_RESPONSE = json.dumps({
-    "reasoning": "Two phases identified.",
-    "decomposition": json.dumps({
-        "phases": [
+DECOMP_RESPONSE = json.dumps(
+    {
+        "reasoning": "Two phases identified.",
+        "decomposition": json.dumps(
             {
-                "label": "Phase 1 — Research",
-                "start": "2026-01-01T09:00:00",
-                "end": "2026-01-03T17:00:00",
-                "description": "Research phase",
-                "people_involved": ["Alice", "Bob"],
-            },
-            {
-                "label": "Phase 2 — Build",
-                "start": "2026-01-04T09:00:00",
-                "end": "2026-01-07T17:00:00",
-                "description": "Building phase",
-                "people_involved": ["Alice"],
-            },
-        ]
-    }),
-})
+                "phases": [
+                    {
+                        "label": "Phase 1 — Research",
+                        "start": "2026-01-01T09:00:00",
+                        "end": "2026-01-03T17:00:00",
+                        "description": "Research phase",
+                        "people_involved": ["Alice", "Bob"],
+                    },
+                    {
+                        "label": "Phase 2 — Build",
+                        "start": "2026-01-04T09:00:00",
+                        "end": "2026-01-07T17:00:00",
+                        "description": "Building phase",
+                        "people_involved": ["Alice"],
+                    },
+                ]
+            }
+        ),
+    }
+)
 
-GEN_RESPONSE = json.dumps({
-    "reasoning": "Generated artifacts for this phase.",
-    "new_artifacts": json.dumps([
-        {
-            "created_at": "2026-01-02T12:00:00",
-            "fields": {"title": "Task A", "assignee": "Alice"},
-            "references": [],
-        },
-        {
-            "created_at": "2026-01-02T14:00:00",
-            "fields": {"title": "Task B", "assignee": "Bob"},
-            "references": [],
-        },
-    ]),
-})
+GEN_RESPONSE = json.dumps(
+    {
+        "reasoning": "Generated artifacts for this phase.",
+        "new_artifacts": json.dumps(
+            [
+                {
+                    "created_at": "2026-01-02T12:00:00",
+                    "fields": {"title": "Task A", "assignee": "Alice"},
+                    "references": [],
+                },
+                {
+                    "created_at": "2026-01-02T14:00:00",
+                    "fields": {"title": "Task B", "assignee": "Bob"},
+                    "references": [],
+                },
+            ]
+        ),
+    }
+)
 
-VALIDATOR_RESPONSE = json.dumps({
-    "reasoning": "Everything looks good.",
-    "corrected_artifacts": json.dumps([
-        {
-            "type": "Ticket",
-            "id": "abc-123",
-            "created_at": "2026-01-02T12:00:00",
-            "fields": {"title": "Validated Task", "assignee": "Alice"},
-            "references": [],
-        },
-    ]),
-    "validation_summary": "No issues found.",
-})
+VALIDATOR_RESPONSE = json.dumps(
+    {
+        "reasoning": "Everything looks good.",
+        "corrected_artifacts": json.dumps(
+            [
+                {
+                    "type": "Ticket",
+                    "id": "abc-123",
+                    "created_at": "2026-01-02T12:00:00",
+                    "fields": {"title": "Validated Task", "assignee": "Alice"},
+                    "references": [],
+                },
+            ]
+        ),
+        "validation_summary": "No issues found.",
+    }
+)
 
 
 @pytest.fixture
@@ -163,10 +173,14 @@ def reset_dspy():
 
 
 class TestOrchestratorDecomposition:
-    def test_orchestrator_uses_provided_decomposition(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_uses_provided_decomposition(
+        self, minimal_input, precomputed_decomp
+    ):
         """When decomposition is provided, no decomposer LM call is made."""
         minimal_input.options.skip_validation = True
-        lm = MockLM([GEN_RESPONSE, GEN_RESPONSE])  # DSPy calls LM twice per ChainOfThought
+        lm = MockLM(
+            [GEN_RESPONSE, GEN_RESPONSE]
+        )  # DSPy calls LM twice per ChainOfThought
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
         result = orch.forward(minimal_input, decomposition=precomputed_decomp)
@@ -205,7 +219,7 @@ class TestOrchestratorDecomposition:
 
 class TestOrchestratorGeneration:
     def test_orchestrator_generates_per_phase(self, minimal_input):
-        """2 phases × 2 artifact types = 4 generator calls + 1 decomposer = 5 ChainOfThought calls."""
+        """2 phases x 2 artifact types = 4 generator + 1 decomposer = 5 CoT calls."""
         two_artifact_input = InputSchema(
             people=minimal_input.people,
             timeframe=minimal_input.timeframe,
@@ -237,18 +251,34 @@ class TestOrchestratorGeneration:
     def test_orchestrator_sorts_by_created_at(self, minimal_input, precomputed_decomp):
         """Artifacts are sorted chronologically by created_at."""
         minimal_input.options.skip_validation = True
-        early_gen = json.dumps({
-            "reasoning": "Early phase.",
-            "new_artifacts": json.dumps([
-                {"created_at": "2026-01-01T10:00:00", "fields": {"title": "Early", "assignee": "Alice"}, "references": []},
-            ]),
-        })
-        late_gen = json.dumps({
-            "reasoning": "Late phase.",
-            "new_artifacts": json.dumps([
-                {"created_at": "2026-01-03T10:00:00", "fields": {"title": "Late", "assignee": "Bob"}, "references": []},
-            ]),
-        })
+        early_gen = json.dumps(
+            {
+                "reasoning": "Early phase.",
+                "new_artifacts": json.dumps(
+                    [
+                        {
+                            "created_at": "2026-01-01T10:00:00",
+                            "fields": {"title": "Early", "assignee": "Alice"},
+                            "references": [],
+                        },
+                    ]
+                ),
+            }
+        )
+        late_gen = json.dumps(
+            {
+                "reasoning": "Late phase.",
+                "new_artifacts": json.dumps(
+                    [
+                        {
+                            "created_at": "2026-01-03T10:00:00",
+                            "fields": {"title": "Late", "assignee": "Bob"},
+                            "references": [],
+                        },
+                    ]
+                ),
+            }
+        )
         # 2 phases, each with 1 artifact type
         responses = [early_gen, late_gen]
         lm = MockLM(responses)
@@ -256,12 +286,20 @@ class TestOrchestratorGeneration:
 
         two_phase_decomp = DecompositionSchema(
             phases=[
-                Phase(label="Early", start=datetime(2026, 1, 1, 9, 0, 0),
-                      end=datetime(2026, 1, 2, 17, 0, 0),
-                      description="Early", people_involved=["Alice"]),
-                Phase(label="Late", start=datetime(2026, 1, 3, 9, 0, 0),
-                      end=datetime(2026, 1, 5, 17, 0, 0),
-                      description="Late", people_involved=["Bob"]),
+                Phase(
+                    label="Early",
+                    start=datetime(2026, 1, 1, 9, 0, 0),
+                    end=datetime(2026, 1, 2, 17, 0, 0),
+                    description="Early",
+                    people_involved=["Alice"],
+                ),
+                Phase(
+                    label="Late",
+                    start=datetime(2026, 1, 3, 9, 0, 0),
+                    end=datetime(2026, 1, 5, 17, 0, 0),
+                    description="Late",
+                    people_involved=["Bob"],
+                ),
             ]
         )
         orch = NarrativeOrchestrator()
@@ -271,39 +309,65 @@ class TestOrchestratorGeneration:
         assert timestamps == sorted(timestamps)
         assert timestamps[0] < timestamps[-1]
 
-    def test_orchestrator_previous_artifacts_accumulate(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_previous_artifacts_accumulate(
+        self, minimal_input, precomputed_decomp
+    ):
         """Each generator call receives previously generated artifacts."""
         minimal_input.options.skip_validation = True
-        first_gen = json.dumps({
-            "reasoning": "First batch.",
-            "new_artifacts": json.dumps([
-                {"created_at": "2026-01-01T12:00:00", "fields": {"title": "First", "assignee": "Alice"}, "references": []},
-            ]),
-        })
-        second_gen = json.dumps({
-            "reasoning": "Second batch with previous context.",
-            "new_artifacts": json.dumps([
-                {"created_at": "2026-01-02T12:00:00", "fields": {"title": "Second", "assignee": "Bob"}, "references": ["First"]},
-            ]),
-        })
+        first_gen = json.dumps(
+            {
+                "reasoning": "First batch.",
+                "new_artifacts": json.dumps(
+                    [
+                        {
+                            "created_at": "2026-01-01T12:00:00",
+                            "fields": {"title": "First", "assignee": "Alice"},
+                            "references": [],
+                        },
+                    ]
+                ),
+            }
+        )
+        second_gen = json.dumps(
+            {
+                "reasoning": "Second batch with previous context.",
+                "new_artifacts": json.dumps(
+                    [
+                        {
+                            "created_at": "2026-01-02T12:00:00",
+                            "fields": {"title": "Second", "assignee": "Bob"},
+                            "references": ["First"],
+                        },
+                    ]
+                ),
+            }
+        )
         # 2 phases × 1 artifact = 2 generators × 2 LM calls each = 4 responses
         lm = MockLM([first_gen] * 2 + [second_gen] * 2)
         dspy.settings.configure(lm=lm)
 
         two_phase_decomp = DecompositionSchema(
             phases=[
-                Phase(label="P1", start=datetime(2026, 1, 1, 9, 0, 0),
-                      end=datetime(2026, 1, 2, 17, 0, 0),
-                      description="P1", people_involved=["Alice"]),
-                Phase(label="P2", start=datetime(2026, 1, 3, 9, 0, 0),
-                      end=datetime(2026, 1, 5, 17, 0, 0),
-                      description="P2", people_involved=["Bob"]),
+                Phase(
+                    label="P1",
+                    start=datetime(2026, 1, 1, 9, 0, 0),
+                    end=datetime(2026, 1, 2, 17, 0, 0),
+                    description="P1",
+                    people_involved=["Alice"],
+                ),
+                Phase(
+                    label="P2",
+                    start=datetime(2026, 1, 3, 9, 0, 0),
+                    end=datetime(2026, 1, 5, 17, 0, 0),
+                    description="P2",
+                    people_involved=["Bob"],
+                ),
             ]
         )
         orch = NarrativeOrchestrator()
         result = orch.forward(minimal_input, decomposition=two_phase_decomp)
 
-        # The second artifact should have its reference resolved to the first artifact's UUID
+        # Second artifact's reference should be resolved to the first artifact's UUID
         second = [a for a in result.artifacts if a.fields.get("title") == "Second"]
         assert len(second) == 1
         refs = second[0].references
@@ -317,7 +381,9 @@ class TestOrchestratorGeneration:
 
 
 class TestOrchestratorValidation:
-    def test_orchestrator_skips_validation_when_flag_set(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_skips_validation_when_flag_set(
+        self, minimal_input, precomputed_decomp
+    ):
         """When skip_validation=True, CoherenceValidator is not called."""
         minimal_input.options.skip_validation = True
         lm = MockLM([GEN_RESPONSE, GEN_RESPONSE])  # 1 generator = 2 LM calls
@@ -328,7 +394,9 @@ class TestOrchestratorValidation:
         assert len(lm.call_history) == 2  # only generator (2 LM calls per CoT)
         assert result.validation.passed is True
 
-    def test_orchestrator_calls_validator_by_default(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_calls_validator_by_default(
+        self, minimal_input, precomputed_decomp
+    ):
         """By default, CoherenceValidator is called after generation."""
         minimal_input.options.skip_validation = False
         # 1 generator + 1 validator = 2 CoT calls → 4 LM calls
@@ -342,7 +410,9 @@ class TestOrchestratorValidation:
 
 
 class TestOrchestratorOutput:
-    def test_orchestrator_output_is_valid_schema(self, minimal_input, precomputed_decomp):
+    def test_orchestrator_output_is_valid_schema(
+        self, minimal_input, precomputed_decomp
+    ):
         """The output is a valid OutputSchema with all expected fields."""
         minimal_input.options.skip_validation = True
         lm = MockLM([GEN_RESPONSE])
@@ -364,9 +434,11 @@ class TestOrchestratorOutput:
         assert hasattr(result.validation, "passed")
 
     def test_orchestrator_with_mocked_lm_end_to_end(self, minimal_input):
-        """Full end-to-end with mock: decompose → generate (2 phases × 1 artifact) → validate."""
+        """Full end-to-end with mock: decompose, generate, validate."""
         # 1 decomposer + 2 generators + 1 validator = 4 CoT calls × 2 = 8 LM calls
-        responses = [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4 + [VALIDATOR_RESPONSE] * 2
+        responses = (
+            [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4 + [VALIDATOR_RESPONSE] * 2
+        )
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
@@ -380,7 +452,9 @@ class TestOrchestratorOutput:
         """Expression 'len_people * 3' with 5 people = 15 count passed to generator."""
         five_people = InputSchema(
             people=[
-                Person(name=f"Person {i}", title="Dev", description="", relationships=[])
+                Person(
+                    name=f"Person {i}", title="Dev", description="", relationships=[]
+                )
                 for i in range(5)
             ],
             timeframe=Timeframe(
@@ -392,12 +466,14 @@ class TestOrchestratorOutput:
                 ArtifactDefinition(
                     name="Ticket",
                     fields={"title": "str"},
-                    generation_hints=GenerationHints(count="len_people * 3", ordering="sequential"),
+                    generation_hints=GenerationHints(
+                        count="len_people * 3", ordering="sequential"
+                    ),
                 ),
             ],
             options=Options(temperature=0.0, skip_validation=True),
         )
-        # The orchestrator should evaluate the count hint (15) and pass it as part of generation_hints
+        # Orchestrator should evaluate count hint (15) and pass it as generation_hints
         # 1 decomposer + 1 generator = 2 CoT calls × 2 = 4 LM calls
         responses = [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 2
         lm = MockLM(responses)

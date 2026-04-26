@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 EXAMPLES_DIR = Path(__file__).parent.parent.parent / "examples"
 
@@ -91,8 +90,8 @@ def test_startup_sprint_matches_spec():
     assert opts["temperature"] == 0.0
     assert opts["seed"] == 42
     assert opts["model"] == "openai/deepseek-v4-flash"
-    assert opts["output"] == "./output.json"
-    assert opts["decomposition_output"] == "./decomposition.json"
+    assert opts["output"] == "./startup_output.json"
+    assert opts["decomposition_output"] == "./startup_decomposition.json"
     assert opts["skip_validation"] is False
 
 
@@ -171,13 +170,23 @@ def test_valid_all_field_types_all_tokens_present():
     """valid_all_field_types.json covers every type token from spec §1a."""
     data = _load_json(FIXTURES_DIR / "valid_all_field_types.json")
     fields = data["artifacts"][0]["fields"]
-    expected_tokens = {"str", "int", "float", "bool", "datetime", "list[str]", "list[int]"}
+    expected_tokens = {
+        "str",
+        "int",
+        "float",
+        "bool",
+        "datetime",
+        "list[str]",
+        "list[int]",
+    }
     for token in expected_tokens:
         assert token in fields.values(), f"Missing type token: {token}"
     # Nested object and list of nested objects
     assert "metadata" in fields
     assert "comments" in fields
-    assert fields["comments"].startswith("list[{") or fields["comments"].startswith("list[")
+    assert fields["comments"].startswith("list[{") or fields["comments"].startswith(
+        "list["
+    )
 
 
 def test_valid_no_constraints_empty_constraints():

@@ -11,4 +11,4 @@ node_modules
 .envrc.local
 decomposition.json
 fantasy_output.json
-output.json
+startup_output.json

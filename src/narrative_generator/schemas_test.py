@@ -3,7 +3,6 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
@@ -23,7 +22,6 @@ from narrative_generator.schemas import (
     Timeframe,
     ValidationReport,
 )
-
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -92,7 +90,14 @@ class TestInputSchema:
     def test_defaults_are_populated(self):
         """Omit options, constraints, hints — defaults should be used."""
         data = {
-            "people": [{"name": "Zoe", "title": "Dev", "description": "A dev", "relationships": []}],
+            "people": [
+                {
+                    "name": "Zoe",
+                    "title": "Dev",
+                    "description": "A dev",
+                    "relationships": [],
+                }
+            ],
             "timeframe": {"start": "2026-01-01T09:00:00", "end": "2026-01-07T17:00:00"},
             "narrative": "Zoe works on a project.",
             "decomposition": None,
@@ -168,7 +173,12 @@ class TestInputSchema:
 
 class TestPerson:
     def test_valid_person(self):
-        p = Person(name="Alice", title="Dev", description="A dev", relationships=["Friend of Bob"])
+        p = Person(
+            name="Alice",
+            title="Dev",
+            description="A dev",
+            relationships=["Friend of Bob"],
+        )
         assert p.name == "Alice"
         assert p.relationships == ["Friend of Bob"]
 
@@ -221,7 +231,7 @@ class TestGenerationHints:
 
     def test_invalid_ordering_raises(self):
         with pytest.raises(ValidationError):
-            GenerationHints(count="3", ordering="invalid")
+            GenerationHints(count="3", ordering="invalid")  # type: ignore
 
 
 # ── ArtifactDefinition ──────────────────────────────────────────────────────

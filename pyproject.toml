@@ -24,12 +24,18 @@ dev = [
 line-length = 88
 target-version = ["py312"]
 
+[tool.flake8]
+exclude = ".venv, .venv-docker, .git, __pycache__"
+
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 
 [project.scripts]
 narrative-gen = "narrative_generator.cli:main"
+
+[tool.uv]
+package = true
 
 [tool.setuptools.packages.find]
 where = ["src"]

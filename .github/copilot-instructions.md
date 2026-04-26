@@ -6,8 +6,8 @@ Always use `.venv/bin/python` (the project virtualenv) for any Python commands. 
 
 ## Running commands
 
-Always redirect the output of ANY command to `.ai/output` and read from that file rather than stdout:
+Always redirect the output of ANY command to `.ai/output` and run a separate command to view the output file.
 
 ```sh
-<command> > .ai/output 2>&1; cat .ai/output
+<command> > .ai/output 2>&1
 ```

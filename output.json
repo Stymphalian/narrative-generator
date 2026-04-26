@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "generated_at": "2026-04-25T23:53:33.794310",
+    "model": "mock",
+    "temperature": 0.7,
+    "seed": null,
+    "phases": []
+  },
+  "artifacts": [],
+  "validation": {
+    "passed": true,
+    "constraint_violations": [],
+    "coherence_changes": [],
+    "warnings": []
+  }
+}

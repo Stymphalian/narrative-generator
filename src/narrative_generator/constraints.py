@@ -22,7 +22,9 @@ class ConstraintContext:
 CONSTRAINT_CHECKERS: dict[str, Callable[[Any, ConstraintContext], bool]] = {}
 
 
-def register_constraint(name: str, fn: Callable[[Any, ConstraintContext], bool]) -> None:
+def register_constraint(
+    name: str, fn: Callable[[Any, ConstraintContext], bool]
+) -> None:
     """Register a new named constraint checker (or overwrite an existing one)."""
     CONSTRAINT_CHECKERS[name] = fn
 
