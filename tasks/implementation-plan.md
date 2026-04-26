@@ -206,20 +206,20 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_assign_uuids_adds_id_field`
-- [ ] `test_assign_uuids_does_not_overwrite_existing_id`
-- [ ] `test_assign_uuids_all_unique` — 100 artifacts
-- [ ] `test_resolve_references_exact_match`
-- [ ] `test_resolve_references_case_insensitive`
-- [ ] `test_resolve_references_no_match_emits_warning`
-- [ ] `test_resolve_references_multiple_matches_first_wins`
-- [ ] `test_validate_constraints_must_be_person_violation`
-- [ ] `test_validate_constraints_within_timeframe_violation`
-- [ ] `test_validate_constraints_no_constraints_defined` — empty constraints → no violations
-- [ ] `test_validate_constraints_field_not_in_schema`
-- [ ] `test_process_full_pipeline`
-- [ ] `test_process_created_at_from_phase`
-- [ ] `test_validate_constraints_uuid_constraint`
+- [x] `test_assign_uuids_adds_id_field`
+- [x] `test_assign_uuids_does_not_overwrite_existing_id`
+- [x] `test_assign_uuids_all_unique` — 100 artifacts
+- [x] `test_resolve_references_exact_match`
+- [x] `test_resolve_references_case_insensitive`
+- [x] `test_resolve_references_no_match_emits_warning`
+- [x] `test_resolve_references_multiple_matches_first_wins`
+- [x] `test_validate_constraints_must_be_person_violation`
+- [x] `test_validate_constraints_within_timeframe_violation`
+- [x] `test_validate_constraints_no_constraints_defined` — empty constraints → no violations
+- [x] `test_validate_constraints_field_not_in_schema`
+- [x] `test_process_full_pipeline`
+- [x] `test_process_created_at_from_phase`
+- [x] `test_validate_constraints_uuid_constraint`
 
 **Commit**: `feat: implement post-processing (UUIDs, references, constraint runner)`
 
