@@ -24,6 +24,7 @@ class NarrativeGenerator:
         model: DSPy LM model string (default ``"openai/deepseek-v4-flash"``).
         temperature: Sampling temperature (0.0–1.0, default 0.7).
         seed: Random seed for deterministic output (default ``None``).
+        max_tokens: Maximum tokens per LM response (default 16384).
     """
 
     def __init__(
@@ -31,6 +32,7 @@ class NarrativeGenerator:
         model: str = "openai/deepseek-v4-flash",
         temperature: float = 0.7,
         seed: int | None = None,
+        max_tokens: int = 16384,
     ) -> None:
         self.model = model
         self.temperature = temperature
@@ -43,7 +45,7 @@ class NarrativeGenerator:
             api_key=api_key,
             api_base="https://api.deepseek.com",
             temperature=temperature,
-            max_tokens=4096,
+            max_tokens=max_tokens,
             seed=seed,
         )
         dspy.configure(lm=lm)
@@ -107,7 +109,7 @@ class NarrativeGenerator:
         else:
             schema = input_data
 
-        result = self.orchestrator.forward(schema)
+        result = self.orchestrator.forward(schema, decompose_only=True)
         return DecompositionSchema(phases=result.meta.phases)
 
 

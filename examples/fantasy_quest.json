@@ -57,6 +57,7 @@
     "temperature": 0.0,
     "seed": 42,
     "model": "openai/deepseek-v4-flash",
+    "max_tokens": 16384,
     "output": "./fantasy_output.json"
   }
 }

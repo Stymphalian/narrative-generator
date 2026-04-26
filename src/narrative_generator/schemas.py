@@ -77,6 +77,12 @@ class Options(BaseModel):
         default="openai/deepseek-v4-flash",
         description="DSPy LM model string",
     )
+    max_tokens: int = Field(
+        default=16384,
+        ge=256,
+        le=131072,
+        description="Maximum tokens per LM response (default 16384)",
+    )
     output: Path = Field(default=Path("./output.json"), description="Path for output JSON")
     decomposition_output: Path | None = Field(
         default=None,
@@ -85,6 +91,12 @@ class Options(BaseModel):
     skip_validation: bool = Field(
         default=False,
         description="Skip the CoherenceValidator pass",
+    )
+    generation_retries: int = Field(
+        default=2,
+        ge=0,
+        le=10,
+        description="Number of times to retry artifact generation if JSON parsing fails (0 = no retries)",
     )
 
 

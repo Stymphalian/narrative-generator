@@ -10,6 +10,120 @@ import structlog
 
 log = structlog.get_logger()
 
+
+def _parse_artifact_list(raw: any) -> list | None:
+    """Try to parse *raw* as a list of artifact dicts.
+
+    Handles various formats the LM might return:
+    - Already a Python list (parsed by DSPy JSON adapter)
+    - Valid JSON string (double quotes)
+    - Markdown code-fenced JSON (```json ... ```)
+    - Python repr string (single quotes)
+    - A JSON object wrapping the array under keys like "artifacts"
+    """
+    if isinstance(raw, list):
+        return raw
+    if not isinstance(raw, str):
+        return None
+
+    text = raw.strip()
+
+    # ── Strip markdown code fences ─────────────────────────────────────
+    import re
+    if text.startswith("```"):
+        # Remove opening fence (possibly ```json, ```python, or just ```)
+        text = re.sub(r"^```[a-z]*\s*\n?", "", text)
+        # Remove closing fence
+        text = re.sub(r"\n?```\s*$", "", text)
+        text = text.strip()
+
+    # ── Strip leading/trailing whitespace and control characters ───────
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+
+    # ── Try valid JSON first ───────────────────────────────────────────
+    try:
+        result = json.loads(text)
+        if isinstance(result, list):
+            return result
+    except json.JSONDecodeError:
+        pass
+
+    # ── Handle Python repr (single quotes) for both lists and objects ──
+    def _convert_py_repr_to_json(s: str) -> str | None:
+        """Convert Python repr-style single-quoted strings to valid JSON."""
+        try:
+            # 1. Replace single-quoted keys:  {'key': → {"key":
+            converted = re.sub(r"'(\w+)'\s*:", r'"\1":', s)
+            # 2. Replace single-quoted string values:  : 'value' → : "value"
+            converted = re.sub(r":\s*'([^']*)'", r': "\1"', converted)
+            # 3. Replace remaining single quotes with double (covers other cases)
+            converted = converted.replace("'", '"')
+            return converted
+        except re.error:
+            return None
+
+    # Try object-wrapping patterns: the LM may return a dict like
+    # {"artifacts": [...]} or {"new_artifacts": [...]} instead of bare array
+    def _unwrap_object(text: str) -> str | None:
+        """If text is a JSON object, try to extract a top-level array value."""
+        try:
+            obj = json.loads(text)
+            if isinstance(obj, dict):
+                for key in ("artifacts", "new_artifacts", "items", "data", "result"):
+                    val = obj.get(key)
+                    if isinstance(val, list):
+                        return json.dumps(val)
+                    if isinstance(val, str):
+                        # The value might itself be a JSON-encoded string
+                        inner = val.strip()
+                        if inner.startswith("["):
+                            return inner
+        except json.JSONDecodeError:
+            pass
+        return None
+
+    unwrapped = _unwrap_object(text)
+    if unwrapped is not None:
+        return json.loads(unwrapped)
+
+    # For object-like text, try the Python repr conversion then unwrap
+    if text.startswith("{") and (text.endswith("}") or text.endswith("}]")):
+        converted = _convert_py_repr_to_json(text)
+        if converted:
+            try:
+                unwrapped = _unwrap_object(converted)
+                if unwrapped is not None:
+                    return json.loads(unwrapped)
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+    # Try Python repr conversion for bare arrays
+    if text.startswith("[") and text.endswith("]"):
+        converted = _convert_py_repr_to_json(text)
+        if converted:
+            try:
+                result = json.loads(converted)
+                if isinstance(result, list):
+                    return result
+            except json.JSONDecodeError:
+                pass
+
+    # ── Last resort: try python literal eval for complex repr patterns ─
+    try:
+        import ast
+        parsed = ast.literal_eval(text)
+        if isinstance(parsed, list):
+            return parsed
+        if isinstance(parsed, dict):
+            for key in ("artifacts", "new_artifacts", "items", "data", "result"):
+                val = parsed.get(key)
+                if isinstance(val, list):
+                    return val
+    except (ValueError, SyntaxError, MemoryError, RecursionError):
+        pass
+
+    return None
+
 import dspy
 
 from narrative_generator.post_process import PostProcessor
@@ -52,6 +166,7 @@ class NarrativeOrchestrator(dspy.Module):
         self,
         input_data: InputSchema,
         decomposition: DecompositionSchema | dict | None = None,
+        decompose_only: bool = False,
     ) -> OutputSchema:
         # ── 1. Resolve decomposition ─────────────────────────────────────
         if decomposition is None:
@@ -60,6 +175,21 @@ class NarrativeOrchestrator(dspy.Module):
             phases = DecompositionSchema.model_validate(decomposition).phases
         else:
             phases = decomposition.phases
+
+        # ── 1.5 Decompose-only early exit ──────────────────────────────
+        if decompose_only:
+            meta = OutputMeta(
+                generated_at=datetime.now(timezone.utc),
+                model=input_data.options.model,
+                temperature=input_data.options.temperature,
+                seed=input_data.options.seed,
+                phases=phases,
+            )
+            return OutputSchema(
+                meta=meta,
+                artifacts=[],
+                validation=ValidationReport(passed=True),
+            )
 
         # ── 2. Per‑phase generation ──────────────────────────────────────
         all_raw: list[dict] = []
@@ -82,7 +212,10 @@ class NarrativeOrchestrator(dspy.Module):
                 # Serialise previous artifacts as context for the LLM
                 prev_json = json.dumps(all_raw, default=str)
 
-                new_raw = self._generate(phase, art_def, count, prev_json)
+                new_raw = self._generate(
+                    phase, art_def, count, prev_json,
+                    retries=input_data.options.generation_retries,
+                )
 
                 if new_raw:
                     log.info(f"    -> {len(new_raw)} {art_def.name}(s) generated")
@@ -196,29 +329,67 @@ class NarrativeOrchestrator(dspy.Module):
         art_def: "ArtifactDefinition",  # noqa: F821
         count: int,
         previous_artifacts: str,
+        retries: int = 2,
     ) -> list[dict]:
-        """Call the generator LM and return raw artifact dicts."""
+        """Call the generator LM and return raw artifact dicts.
+
+        Retries up to *retries* times if the LM response cannot be parsed.
+        Each retry uses a different ``rollout_id`` to bypass DSPy's response
+        cache so the LM generates a fresh (hopefully well-formed) response.
+        """
         hints = {
             "count": str(count),
             "ordering": art_def.generation_hints.ordering,
         }
-        try:
-            result = self.generator(
-                phase_label=phase.label,
-                phase_description=phase.description,
-                phase_start=phase.start.isoformat(),
-                phase_end=phase.end.isoformat(),
-                people_involved=json.dumps(phase.people_involved),
-                artifact_name=art_def.name,
-                field_schema=json.dumps(art_def.fields, default=str),
-                generation_hints=json.dumps(hints),
-                previous_artifacts=previous_artifacts,
-            )
-            raw = json.loads(result.new_artifacts)
-            if isinstance(raw, list):
-                for item in raw:
-                    item["type"] = art_def.name
-                return raw
-        except Exception:
-            pass
+
+        for attempt in range(retries + 1):
+            result = None
+            try:
+                kwargs = dict(
+                    phase_label=phase.label,
+                    phase_description=phase.description,
+                    phase_start=phase.start.isoformat(),
+                    phase_end=phase.end.isoformat(),
+                    people_involved=json.dumps(phase.people_involved),
+                    artifact_name=art_def.name,
+                    field_schema=json.dumps(art_def.fields, default=str),
+                    generation_hints=json.dumps(hints),
+                    previous_artifacts=previous_artifacts,
+                )
+
+                # On retry, use a unique rollout_id to bypass DSPy's cache
+                # (the default cache would return the same broken response).
+                if attempt > 0:
+                    kwargs["config"] = {"rollout_id": attempt}
+                    log.warning(f"    Retry {attempt}/{retries} for {art_def.name}...")
+
+                result = self.generator(**kwargs)
+                raw = result.new_artifacts
+
+                # Handle various response formats from DSPy adapters
+                parsed = _parse_artifact_list(raw)
+                if parsed is not None:
+                    for item in parsed:
+                        item["type"] = art_def.name
+                    return parsed
+
+                # Parsing returned None — the LM response wasn't usable
+                if attempt < retries:
+                    raw_preview = str(raw)[:300] if isinstance(raw, str) else str(raw)[:300]
+                    log.warning(f"    Parse failed for {art_def.name}, attempt {attempt + 1}/{retries + 1}")
+                    log.warning(f"    Raw preview: {raw_preview}")
+                else:
+                    log.warning(f"    All retries exhausted for {art_def.name}")
+
+            except Exception as e:
+                if result is not None:
+                    raw_val = getattr(result, 'new_artifacts', 'N/A')
+                    raw_type = type(raw_val).__name__
+                    preview = str(raw_val)[:200] if isinstance(raw_val, (str, list, dict)) else str(raw_val)
+                    log.warning(f"  raw type={raw_type}, preview={preview}")
+                log.warning(f"_generate failed for {art_def.name} (attempt {attempt + 1}): {e}")
+
+                if attempt >= retries:
+                    return []
+
         return []
