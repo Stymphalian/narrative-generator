@@ -2,40 +2,49 @@
 
 A Python library + CLI that uses **DSPy** to generate structured artifacts from narrative descriptions.
 
-## Setup
-
-```bash
-pip install narrative-generator
-export DEEPSEEK_API_KEY="sk-..."
-```
-
 ## CLI
 
 ```bash
-# Validate input
-narrative-gen input.json --validate-only
-# Run full pipeline
-narrative-gen input.json
-# Decompose only (save phases to edit first)
-narrative-gen input.json --decompose-only
-# Generate from pre-computed decomposition
-narrative-gen input.json --from-decomp phases.json
+uv run python -m narrative_generator.cli src/narrative_generator/fixtures/fantasy_quest.json
 ```
 
-## Python API
-
-```python
-from narrative_generator import NarrativeGenerator
-
-gen = NarrativeGenerator(model="openai/deepseek-v4-flash", temperature=0.0, seed=42)
-output = gen.generate("input.json")
-```
-
-## Testing
+## Testing Commands
 
 ```bash
-pytest src                           # unit tests
-pytest -m integration                # integration tests (requires DEEPSEEK_API_KEY)
+# Run all unit tests
+uv run pytest src
+
+# Run integration tests (requires DEEPSEEK_API_KEY)
+uv run pytest src -m integration -v
+
+# Run a specific integration test class
+uv run pytest src -m integration -k "TestStartupSprintFullPipeline" -v
+
+# Run a single test by node ID
+uv run pytest src/narrative_generator/integration_test.py::TestStartupSprintFullPipeline::test_output_schema_valid -v
 ```
 
-See `docs/usage.md` for detailed walkthroughs of the example inputs.
+## Setup
+
+```bash
+uv sync                           # install dependencies
+cp .envrc .envrc.local            # add DEEPSEEK_API_KEY to .envrc.local
+```
+
+## Usage
+
+```bash
+uv run python main.py             # run the generator
+uv run black .                    # format
+uv run flake8 .                   # lint
+uv run pyright .                  # type check
+```
+
+## Pi coding agent
+
+```bash
+.pi/container/pi-docker.sh        # launch pi in Docker (alias: jpi)
+.pi/container/pi-docker.sh <args> # pass args through (e.g. --provider openai ...)
+docker exec -it pi-agent /usr/local/bin/docker-entrypoint.sh bash # Open a new bash session
+npx --prefix .pi pi               # Run the pi coding agent
+```
