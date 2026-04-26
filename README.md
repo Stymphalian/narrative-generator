@@ -44,8 +44,15 @@ uv run pyright .                  # type check
 ## Pi coding agent
 
 ```bash
-.pi/container/pi-docker.sh        # launch pi in Docker (alias: jpi)
-.pi/container/pi-docker.sh <args> # pass args through (e.g. --provider openai ...)
-docker exec -it pi-agent /usr/local/bin/docker-entrypoint.sh bash # Open a new bash session
-npx --prefix .pi pi               # Run the pi coding agent
+# launch pi in Docker (alias: jpi)
+.pi/container/pi-docker.sh
+
+# pass args through (e.g. --provider openai ...)
+.pi/container/pi-docker.sh <args>
+
+# Open a new bash session
+docker exec -it pi-agent /usr/local/bin/docker-entrypoint.sh bash
+
+# Run the pi coding agent
+npx --prefix .pi pi         
 ```
