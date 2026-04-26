@@ -1,29 +1,24 @@
 # Implementation Plan — Narrative Artifact Generator
 
-> **Living document** — mark each task `[x]` as it's completed. Update this file after every phase commit.
->
-> **Method**: TDD, implemented iteratively at the function/class/module level.
-> Tests are co-located with source: `foo.py` ↔ `foo_test.py`.
->
-> ⚠️ **After each phase is completed and before committing**, pause and ask for verification. Do not continue to the next phase until confirmed.
->
-> ### Iterative Implementation Procedure
->
-> Each task (phase) must follow this step-by-step loop:
->
-> 1. **Design interfaces** — Define all function signatures, class interfaces, data structures, and type annotations required for the module. Document them in the module docstring or as stub definitions.
-> 2. **Write all test cases** — Write every test for the current module/class/function before writing any implementation code.
-> 3. **Run tests → 🔴 RED** — Execute the test suite and confirm all new tests fail (module not found, missing functions, assertion errors, etc.).
-> 4. **Implement iteratively** — Implement functionality one function/class at a time:
->    - Pick the next function or class to implement
->    - Write the minimal implementation needed
->    - Run the tests targeting that specific function → watch 🔴 RED turn 🟢 GREEN
->    - If multiple tests were enabled by the implementation, verify they all pass
->    - Move to the next function/class
-> 5. **Full module pass** — Once all individual functions/classes are implemented, run the full test suite for the module and confirm 🟢 ALL GREEN.
-> 6. **Full project pass** — Run the entire test suite to ensure no regressions in previously completed phases.
-> 7. **Commit** — Commit with a descriptive message. Update this plan file.
-> 8. **Pause** — Wait for confirmation before starting the next phase.
+**Living document** — mark each task `[x]` as it's completed. Update this file after every phase commit.
+**Method**: TDD, implemented iteratively at the function/class/module level. One commit per phase.
+Tests are co-located with source: `foo.py` ↔ `foo_test.py`.
+⚠️ **After each phase is completed and before committing**, pause and ask for verification. Do not continue to the next phase until confirmed.
+### Iterative Implementation Procedure
+Each task (phase) must follow this step-by-step loop:
+1. **Design interfaces** — Define all function signatures, class interfaces, data structures, and type annotations required for the module. Document them in the module docstring or as stub definitions.
+2. **Write all test cases** — Write every test for the current module/class/function before writing any implementation code.
+3. **Run tests → 🔴 RED** — Execute the test suite and confirm all new tests fail (module not found, missing functions, assertion errors, etc.).
+4. **Implement iteratively** — Implement functionality one function/class at a time:
+   - Pick the next function or class to implement
+   - Write the minimal implementation needed
+   - Run the tests targeting that specific function → watch 🔴 RED turn 🟢 GREEN
+   - If multiple tests were enabled by the implementation, verify they all pass
+   - Move to the next function/class
+5. **Full module pass** — Once all individual functions/classes are implemented, run the full test suite for the module and confirm 🟢 ALL GREEN.
+6. **Full project pass** — Run the entire test suite to ensure no regressions in previously completed phases.
+7. **Commit** — Commit with a descriptive message. Update this plan file.
+8. **Pause** — Wait for confirmation before starting the next phase.
 
 ---
 
@@ -301,16 +296,16 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_orchestrator_uses_provided_decomposition`
-- [ ] `test_orchestrator_decomposes_when_null`
-- [ ] `test_orchestrator_generates_per_phase` — 2 phases × 2 artifact types = 4 generator calls
-- [ ] `test_orchestrator_sorts_by_created_at`
-- [ ] `test_orchestrator_skips_validation_when_flag_set`
-- [ ] `test_orchestrator_calls_validator_by_default`
-- [ ] `test_orchestrator_previous_artifacts_accumulate`
-- [ ] `test_orchestrator_output_is_valid_schema`
-- [ ] `test_orchestrator_with_mocked_lm_end_to_end` — mock all 3 LMs
-- [ ] `test_orchestrator_count_hint_evaluated` — `len_people * 3` with 5 people = 15
+- [x] `test_orchestrator_uses_provided_decomposition`
+- [x] `test_orchestrator_decomposes_when_null`
+- [x] `test_orchestrator_generates_per_phase` — 2 phases × 2 artifact types = 4 generator calls
+- [x] `test_orchestrator_sorts_by_created_at`
+- [x] `test_orchestrator_skips_validation_when_flag_set`
+- [x] `test_orchestrator_calls_validator_by_default`
+- [x] `test_orchestrator_previous_artifacts_accumulate`
+- [x] `test_orchestrator_output_is_valid_schema`
+- [x] `test_orchestrator_with_mocked_lm_end_to_end` — mock all 3 LMs
+- [x] `test_orchestrator_count_hint_evaluated` — `len_people * 3` with 5 people = 15
 
 **Commit**: `feat: implement NarrativeOrchestrator DSPy module`
 
