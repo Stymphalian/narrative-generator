@@ -158,27 +158,27 @@ Phase 11 (docs)
 
 ### Tests (🔴 write first, then ✅)
 
-- [ ] `test_must_be_person_passes`
-- [ ] `test_must_be_person_fails`
-- [ ] `test_must_be_person_list_all_pass`
-- [ ] `test_must_be_person_list_one_fails`
-- [ ] `test_must_be_person_list_empty_passes`
-- [ ] `test_must_be_person_or_null_with_null`
-- [ ] `test_must_be_person_or_null_with_valid_person`
-- [ ] `test_must_be_person_or_null_with_invalid_person`
-- [ ] `test_within_timeframe_in_range`
-- [ ] `test_within_timeframe_before_start`
-- [ ] `test_within_timeframe_after_end`
-- [ ] `test_within_timeframe_exact_boundaries`
-- [ ] `test_non_empty_string`
-- [ ] `test_non_empty_empty_string_fails`
-- [ ] `test_non_empty_none_fails`
-- [ ] `test_non_empty_empty_list_fails`
-- [ ] `test_uuid_valid`
-- [ ] `test_uuid_invalid`
-- [ ] `test_constraint_context_creation`
-- [ ] `test_register_custom_constraint`
-- [ ] `test_unknown_constraint_name_raises`
+- [x] `test_must_be_person_passes`
+- [x] `test_must_be_person_fails`
+- [x] `test_must_be_person_list_all_pass`
+- [x] `test_must_be_person_list_one_fails`
+- [x] `test_must_be_person_list_empty_passes`
+- [x] `test_must_be_person_or_null_with_null`
+- [x] `test_must_be_person_or_null_with_valid_person`
+- [x] `test_must_be_person_or_null_with_invalid_person`
+- [x] `test_within_timeframe_in_range`
+- [x] `test_within_timeframe_before_start`
+- [x] `test_within_timeframe_after_end`
+- [x] `test_within_timeframe_exact_boundaries`
+- [x] `test_non_empty_string`
+- [x] `test_non_empty_empty_string_fails`
+- [x] `test_non_empty_none_fails`
+- [x] `test_non_empty_empty_list_fails`
+- [x] `test_uuid_valid`
+- [x] `test_uuid_invalid`
+- [x] `test_constraint_context_creation`
+- [x] `test_register_custom_constraint`
+- [x] `test_unknown_constraint_name_raises`
 
 **Commit**: `feat: implement named constraint checkers`
 
