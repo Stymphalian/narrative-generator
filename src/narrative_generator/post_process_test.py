@@ -99,7 +99,7 @@ class TestResolveReferences:
                 "references": ["Fix Login Bug"],
             },
         ]
-        result = pp.resolve_references(artifacts)
+        result, _ = pp.resolve_references(artifacts)
         # The second artifact should have its reference resolved to a UUID
         refs = result[1].get("references", [])
         assert len(refs) == 1
@@ -117,7 +117,7 @@ class TestResolveReferences:
                 "references": ["fix login bug"],
             },
         ]
-        result = pp.resolve_references(artifacts)
+        result, _ = pp.resolve_references(artifacts)
         assert result[1]["references"] == [ref_id]
 
     def test_no_match_emits_warning(self):
@@ -131,7 +131,7 @@ class TestResolveReferences:
                 "references": ["NonExistentArtifact"],
             },
         ]
-        result, warnings = pp.resolve_references(artifacts, return_warnings=True)
+        result, warnings = pp.resolve_references(artifacts)
         assert "NonExistentArtifact" in warnings[0]
 
     def test_multiple_matches_first_wins(self):
@@ -148,7 +148,7 @@ class TestResolveReferences:
                 "references": ["Duplicate Title"],
             },
         ]
-        result = pp.resolve_references(artifacts)
+        result, _ = pp.resolve_references(artifacts)
         refs = result[2].get("references", [])
         # Should match the first artifact with that title
         assert refs[0] == id_a
