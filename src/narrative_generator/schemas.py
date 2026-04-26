@@ -49,7 +49,7 @@ class GenerationHints(BaseModel):
         default_factory=dict,
         description=(
             "Per-person generation counts for this artifact type, "
-            "e.g. {\"Alice\": 3, \"Bob\": 2}"
+            'e.g. {"Alice": 3, "Bob": 2}'
         ),
     )
     ordering: Literal["sequential", "interleaved", "random"] = Field(

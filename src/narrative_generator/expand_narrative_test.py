@@ -144,8 +144,8 @@ class TestExpandNarrativeSignature:
 
 
 class TestExpandNarrativeModule:
-    def test_returns_expanded_prose(self, sample_people):
-        """The module returns a string of rich prose narrative."""
+    def test_returns_prediction(self, sample_people):
+        """The module returns a DSPy Prediction with .expanded_narrative."""
         lm = MockLM(EXPANDED_RESPONSE)
         dspy.settings.configure(lm=lm)
 
@@ -157,9 +157,11 @@ class TestExpandNarrativeModule:
             narrative="Alice and Yuki search the Whispering Woods.",
         )
 
-        assert isinstance(result, str)
-        assert len(result) > 0
-        assert "Whispering Woods" in result
+        assert isinstance(result, dspy.Prediction)
+        narrative = result.expanded_narrative
+        assert isinstance(narrative, str)
+        assert len(narrative) > 0
+        assert "Whispering Woods" in narrative
 
     def test_includes_character_names(self, sample_people):
         """Expanded narrative should mention the people involved."""
@@ -173,9 +175,10 @@ class TestExpandNarrativeModule:
             timeframe_end="2000-01-03T20:00:00",
             narrative="Alice and Yuki search the Whispering Woods.",
         )
+        narrative = result.expanded_narrative
 
-        assert "Alice" in result
-        assert "Yuki" in result
+        assert "Alice" in narrative
+        assert "Yuki" in narrative
 
     def test_includes_interactions(self, sample_people):
         """Expanded narrative should describe interactions between people."""
@@ -189,8 +192,9 @@ class TestExpandNarrativeModule:
             timeframe_end="2000-01-03T20:00:00",
             narrative="Alice and Yuki search the Whispering Woods.",
         )
+        narrative = result.expanded_narrative
 
-        assert "Interaction" in result.lower() or "signals" in result.lower()
+        assert "Interaction" in narrative.lower() or "signals" in narrative.lower()
 
     def test_includes_chronological_events(self, sample_people):
         """Expanded narrative should contain chronological markers."""
@@ -204,8 +208,9 @@ class TestExpandNarrativeModule:
             timeframe_end="2000-01-03T20:00:00",
             narrative="Alice and Yuki search the Whispering Woods.",
         )
+        narrative = result.expanded_narrative
 
-        assert "Day 1" in result or "Morning" in result
+        assert "Day 1" in narrative or "Morning" in narrative
 
     def test_includes_parallel_storylines(self, sample_people):
         """Expanded narrative should mention parallel tracks."""
@@ -219,8 +224,9 @@ class TestExpandNarrativeModule:
             timeframe_end="2000-01-03T20:00:00",
             narrative="Alice and Yuki search the Whispering Woods.",
         )
+        narrative = result.expanded_narrative
 
-        assert "parallel" in result.lower() or "meanwhile" in result.lower()
+        assert "parallel" in narrative.lower() or "meanwhile" in narrative.lower()
 
 
 class TestExpandFromInput:
@@ -231,7 +237,9 @@ class TestExpandFromInput:
 
         result = expand_from_input(sample_input_schema)
 
-        assert isinstance(result, str)
-        assert len(result) > 0
-        assert "Alice" in result
-        assert "Yuki" in result
+        assert isinstance(result, dspy.Prediction)
+        narrative = result.expanded_narrative
+        assert isinstance(narrative, str)
+        assert len(narrative) > 0
+        assert "Alice" in narrative
+        assert "Yuki" in narrative

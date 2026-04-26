@@ -101,6 +101,12 @@ GEN_RESPONSE = r"""{
     ]
 }"""
 
+EXPAND_RESPONSE = r"""{
+    "reasoning": "Expanding the summary into rich prose.",
+    "expanded_narrative": "Alice and Bob work on a project "
+    "together through multiple phases."
+}"""
+
 VALIDATOR_RESPONSE = r"""{
     "reasoning": "Everything looks good.",
     "corrected_artifacts": [
@@ -155,7 +161,7 @@ class TestOrchestratorDecomposition:
         minimal_input.options.skip_validation = True
         # Each ChainOfThought call generates 2 LM calls
         # 1 decomposer + 2 generators = 3 CoT calls → 6 LM calls
-        responses = [DECOMP_RESPONSE] * 6
+        responses = [EXPAND_RESPONSE] * 2 + [DECOMP_RESPONSE] * 6
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
@@ -187,7 +193,7 @@ class TestOrchestratorGeneration:
             options=Options(skip_validation=True),
         )
         # 1 decomposer (2 LM calls) + 4 generators (8 LM calls) = 10 responses
-        responses = [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 8
+        responses = [EXPAND_RESPONSE] * 2 + [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 8
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
@@ -220,7 +226,12 @@ class TestOrchestratorGeneration:
             ]
         }"""
         # 1 decomposer + 2 phases × 1 artifact type = 3 CoT calls (6 LM calls)
-        responses = [DECOMP_RESPONSE] * 2 + [early_gen] * 2 + [late_gen] * 2
+        responses = (
+            [EXPAND_RESPONSE] * 2
+            + [DECOMP_RESPONSE] * 2
+            + [early_gen] * 2
+            + [late_gen] * 2
+        )
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
 
@@ -279,7 +290,12 @@ class TestOrchestratorGeneration:
             ]
         }"""
         # 1 decomposer + 2 generators = 3 CoT calls × 2 LM calls each = 6
-        lm = MockLM([two_phase_decomp_resp] * 2 + [first_gen] * 2 + [second_gen] * 2)
+        lm = MockLM(
+            [EXPAND_RESPONSE] * 2
+            + [two_phase_decomp_resp] * 2
+            + [first_gen] * 2
+            + [second_gen] * 2
+        )
         dspy.settings.configure(lm=lm)
 
         orch = NarrativeOrchestrator()
@@ -295,12 +311,12 @@ class TestOrchestratorValidation:
         """When skip_validation=True, CoherenceValidator is not called."""
         minimal_input.options.skip_validation = True
         # 1 decomposer (2 LM calls) + 2 generators × 2 phases (4 LM calls) = 6
-        lm = MockLM([DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4)
+        lm = MockLM([EXPAND_RESPONSE] * 2 + [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
         result = orch(minimal_input)
 
-        assert len(lm.call_history) == 6  # decomposer + 2 generators (2 LM calls each)
+        assert len(lm.call_history) == 8  # expander + decomposer + 2 generators
         assert result.validation.passed is True
 
     def test_orchestrator_calls_validator_by_default(self, minimal_input):
@@ -308,13 +324,17 @@ class TestOrchestratorValidation:
         minimal_input.options.skip_validation = False
         # 1 decomposer + 2 generators (×2 phases) + 1 validator = 8 LM calls
         lm = MockLM(
-            [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4 + [VALIDATOR_RESPONSE] * 2
+            [EXPAND_RESPONSE] * 2
+            + [DECOMP_RESPONSE] * 2
+            + [GEN_RESPONSE] * 4
+            + [VALIDATOR_RESPONSE] * 2
         )
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
         result = orch(minimal_input)
 
-        assert len(lm.call_history) == 8  # decomposer + 2 generators + validator
+        # expander + decomposer + 2 generators + validator
+        assert len(lm.call_history) == 10
         assert result.validation.passed is True
 
 
@@ -323,7 +343,7 @@ class TestOrchestratorOutput:
         """The output is a valid OutputSchema with all expected fields."""
         minimal_input.options.skip_validation = True
         # 1 decomposer (2 LM calls) + 1 generator (2 LM calls) = 4
-        lm = MockLM([DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 2)
+        lm = MockLM([EXPAND_RESPONSE] * 2 + [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 2)
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
         result = orch(minimal_input)
@@ -345,7 +365,10 @@ class TestOrchestratorOutput:
         """Full end-to-end with mock: decompose, generate, validate."""
         # 1 decomposer + 2 generators + 1 validator = 4 CoT calls × 2 = 8 LM calls
         responses = (
-            [DECOMP_RESPONSE] * 2 + [GEN_RESPONSE] * 4 + [VALIDATOR_RESPONSE] * 2
+            [EXPAND_RESPONSE] * 2
+            + [DECOMP_RESPONSE] * 2
+            + [GEN_RESPONSE] * 4
+            + [VALIDATOR_RESPONSE] * 2
         )
         lm = MockLM(responses)
         dspy.settings.configure(lm=lm)
@@ -428,7 +451,12 @@ class TestOrchestratorOutput:
                "references": []}
             ]
         }"""
-        lm = MockLM([decomp_with_counts] * 2 + [gen_ticket] * 2 + [gen_goal] * 2)
+        lm = MockLM(
+            [EXPAND_RESPONSE] * 2
+            + [decomp_with_counts] * 2
+            + [gen_ticket] * 2
+            + [gen_goal] * 2
+        )
         dspy.settings.configure(lm=lm)
         orch = NarrativeOrchestrator()
         result = orch(single_phase_input)

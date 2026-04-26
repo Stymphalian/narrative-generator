@@ -5,8 +5,6 @@ and character interactions.
 
 from __future__ import annotations
 
-from typing import cast
-
 import dspy
 
 from narrative_generator.schemas import InputSchema, Person
@@ -34,8 +32,9 @@ class ExpandNarrative(dspy.Module):
         timeframe_start: str,
         timeframe_end: str,
         narrative: str,
-    ) -> str:
-        """Run the expansion and return the rich prose narrative.
+    ) -> dspy.Prediction:
+        """Run the expansion and return the DSPy Prediction (containing
+        ``.expanded_narrative``).
 
         Args:
             people: People involved in the narrative.
@@ -44,36 +43,29 @@ class ExpandNarrative(dspy.Module):
             narrative: Short prose summary to expand.
 
         Returns:
-            The expanded prose narrative as a plain string.
+            A DSPy ``Prediction`` with ``.expanded_narrative``.
         """
-        result = self.expander(
+        return self.expander(
             people=people,
             timeframe_start=timeframe_start,
             timeframe_end=timeframe_end,
             narrative=narrative,
         )
-        return cast(str, result.expanded_narrative)
 
 
-def expand_from_input(input_data: InputSchema) -> str:
+def expand_from_input(input_data: InputSchema) -> dspy.Prediction:
     """Convenience helper: run ExpandNarrative directly from an InputSchema.
 
     Args:
         input_data: A validated ``InputSchema`` instance.
 
     Returns:
-        The expanded prose narrative.
-
-    Raises:
-        RuntimeError: If DSPy has no LM configured.
+        A DSPy ``Prediction`` with ``.expanded_narrative``.
     """
     module = ExpandNarrative()
-    return cast(
-        str,
-        module(
-            people=input_data.people,
-            timeframe_start=input_data.timeframe.start.isoformat(),
-            timeframe_end=input_data.timeframe.end.isoformat(),
-            narrative=input_data.narrative,
-        ),
+    return module(
+        people=input_data.people,
+        timeframe_start=input_data.timeframe.start.isoformat(),
+        timeframe_end=input_data.timeframe.end.isoformat(),
+        narrative=input_data.narrative,
     )

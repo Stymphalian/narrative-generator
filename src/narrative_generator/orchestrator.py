@@ -12,6 +12,7 @@ log = structlog.get_logger()
 
 import dspy
 
+from narrative_generator.expand_narrative import ExpandNarrative
 from narrative_generator.post_process import PostProcessor
 from narrative_generator.schemas import (
     ArtifactDefinition,
@@ -46,6 +47,7 @@ class NarrativeOrchestrator(dspy.Module):
 
     def __init__(self) -> None:
         super().__init__()
+        self.expander = ExpandNarrative()
         self.decomposer = dspy.ChainOfThought(NarrativeDecomposer)
         self.generator = dspy.ChainOfThought(ArtifactGenerator)
         self.validator = dspy.ChainOfThought(CoherenceValidator)
@@ -54,6 +56,16 @@ class NarrativeOrchestrator(dspy.Module):
         self,
         input_data: InputSchema,
     ) -> OutputSchema:
+        # ── 0. Expand narrative ─────────────────────────────────────────
+        expansion = self.expander(
+            people=input_data.people,
+            timeframe_start=input_data.timeframe.start.isoformat(),
+            timeframe_end=input_data.timeframe.end.isoformat(),
+            narrative=input_data.narrative,
+        )
+        input_data.narrative = expansion.expanded_narrative
+        log.info("  Narrative expanded")
+
         # ── 1. Decompose ────────────────────────────────────────────────
         phases = self._decompose(input_data)
 
