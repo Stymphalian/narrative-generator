@@ -7,9 +7,13 @@ import dspy
 import pytest
 
 from narrative_generator.expand_narrative import ExpandNarrative, expand_from_input
-from narrative_generator.schemas import InputSchema, Person, Timeframe, ArtifactDefinition
+from narrative_generator.schemas import (
+    ArtifactDefinition,
+    InputSchema,
+    Person,
+    Timeframe,
+)
 from narrative_generator.signatures import ExpandNarrativeSignature
-
 
 # ── Mock LM ─────────────────────────────────────────────────────────────────
 
@@ -70,23 +74,21 @@ def reset_dspy():
 
 
 @pytest.fixture
-def sample_people() -> str:
-    return json.dumps(
-        [
-            {
-                "name": "Alice",
-                "title": "Warrior",
-                "description": "A brave fighter with an ancestral sword",
-                "relationships": ["Partner of Yuki"],
-            },
-            {
-                "name": "Yuki",
-                "title": "Esper",
-                "description": "A quiet psychic with telekinetic powers",
-                "relationships": ["Partner of Alice"],
-            },
-        ]
-    )
+def sample_people() -> list[Person]:
+    return [
+        Person(
+            name="Alice",
+            title="Warrior",
+            description="A brave fighter with an ancestral sword",
+            relationships=["Partner of Yuki"],
+        ),
+        Person(
+            name="Yuki",
+            title="Esper",
+            description="A quiet psychic with telekinetic powers",
+            relationships=["Partner of Alice"],
+        ),
+    ]
 
 
 @pytest.fixture
@@ -130,7 +132,9 @@ class TestExpandNarrativeSignature:
 
     def test_expanded_narrative_is_output(self):
         extra = (
-            ExpandNarrativeSignature.model_fields["expanded_narrative"].json_schema_extra
+            ExpandNarrativeSignature.model_fields[
+                "expanded_narrative"
+            ].json_schema_extra
             or {}
         )
         assert extra.get("__dspy_field_type") == "output"

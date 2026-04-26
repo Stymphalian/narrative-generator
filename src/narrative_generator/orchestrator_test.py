@@ -7,6 +7,7 @@ from uuid import UUID
 import dspy
 import pytest
 
+from narrative_generator.orchestrator import NarrativeOrchestrator
 from narrative_generator.schemas import (
     ArtifactDefinition,
     GenerationHints,
@@ -16,7 +17,6 @@ from narrative_generator.schemas import (
     Person,
     Timeframe,
 )
-from narrative_generator.orchestrator import NarrativeOrchestrator
 
 # ── Mock LM (response queue) ────────────────────────────────────────────────
 

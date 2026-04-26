@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
 import structlog
+from mathparse import mathparse
 
 log = structlog.get_logger()
 
@@ -19,6 +21,8 @@ from narrative_generator.schemas import (
     ArtifactInstance,
     ConstraintViolation,
     DecompositionSchema,
+    GeneratedArtifact,
+    GenerationHints,
     InputSchema,
     OutputMeta,
     OutputSchema,
@@ -187,13 +191,11 @@ class NarrativeOrchestrator(dspy.Module):
                 )
                 log.info(f"    Generating {art_def.name} (count={count})...")
 
-                prev_json = json.dumps(all_raw, default=str)
-
                 new_raw = self._generate(
                     phase,
                     art_def,
                     count,
-                    prev_json,
+                    all_raw,
                     retries=input_data.options.generation_retries,
                 )
 
@@ -242,31 +244,22 @@ class NarrativeOrchestrator(dspy.Module):
         )
 
         if not input_data.options.skip_validation and all_artifacts:
-            artifacts_json = json.dumps(
-                [a.model_dump(mode="json") for a in all_artifacts], default=str
-            )
-            warnings_json = json.dumps(
-                [v.model_dump() for v in all_violations], default=str
-            )
-
             try:
                 val_result = self.validator(
                     narrative=input_data.narrative,
                     timeframe_start=input_data.timeframe.start.isoformat(),
                     timeframe_end=input_data.timeframe.end.isoformat(),
-                    people_json=json.dumps(
-                        [p.model_dump() for p in input_data.people], default=str
-                    ),
-                    artifacts_json=artifacts_json,
-                    constraint_warnings=warnings_json,
+                    people=input_data.people,
+                    artifacts=all_artifacts,
+                    constraint_violations=all_violations,
                 )
 
-                corrected = json.loads(val_result.corrected_artifacts)
+                corrected = val_result.corrected_artifacts
                 summary = val_result.validation_summary
 
                 if corrected:
                     all_artifacts = [
-                        ArtifactInstance(**a) if isinstance(a, dict) else a
+                        a if isinstance(a, ArtifactInstance) else ArtifactInstance(**a)
                         for a in corrected
                     ]
                 if summary:
@@ -294,13 +287,12 @@ class NarrativeOrchestrator(dspy.Module):
 
     @staticmethod
     def _eval_count(count_expr: str, len_people: int, days: int) -> int:
-        """Evaluate a count expression safely."""
+        """Evaluate a count expression safely using mathparse."""
+
+        expr = re.sub(r"\blen_people\b", str(len_people), count_expr)
+        expr = re.sub(r"\bdays\b", str(days), expr)
         try:
-            return eval(
-                count_expr,
-                {"__builtins__": {}},
-                {"len_people": len_people, "days": days},
-            )
+            return max(1, int(mathparse.parse(expr)))
         except Exception:
             return 1
 
@@ -310,30 +302,30 @@ class NarrativeOrchestrator(dspy.Module):
             narrative=input_data.narrative,
             timeframe_start=input_data.timeframe.start.isoformat(),
             timeframe_end=input_data.timeframe.end.isoformat(),
-            people=json.dumps([p.model_dump() for p in input_data.people], default=str),
-            artifact_definitions=json.dumps(
-                [a.model_dump() for a in input_data.artifacts], default=str
-            ),
+            people=input_data.people,
+            artifact_definitions=input_data.artifacts,
         )
-        decomp_dict = json.loads(result.decomposition)
-        return DecompositionSchema.model_validate(decomp_dict).phases
+        # DSPy's JSON adapter parses the output into a DecompositionSchema.
+        decomp: DecompositionSchema = result.decomposition
+        return decomp.phases
 
     def _generate(
         self,
         phase: Phase,
-        art_def: ArtifactDefinition,  # noqa: F821
+        art_def: ArtifactDefinition,
         count: int,
-        previous_artifacts: str,
+        previous_artifacts: list[dict],
         retries: int = 2,
     ) -> list[dict]:
         """Call the generator LM and return raw artifact dicts.
 
         Retries up to *retries* times if the LM response cannot be parsed.
         """
-        hints = {
-            "count": str(count),
-            "ordering": art_def.generation_hints.ordering,
-        }
+        hints = GenerationHints(
+            count=str(count),
+            ordering=art_def.generation_hints.ordering,
+        )
+        prev = [GeneratedArtifact(**a) for a in previous_artifacts]
 
         for attempt in range(retries + 1):
             result = None
@@ -343,11 +335,11 @@ class NarrativeOrchestrator(dspy.Module):
                     phase_description=phase.description,
                     phase_start=phase.start.isoformat(),
                     phase_end=phase.end.isoformat(),
-                    people_involved=json.dumps(phase.people_involved),
+                    people_involved=phase.people_involved,
                     artifact_name=art_def.name,
-                    field_schema=json.dumps(art_def.fields, default=str),
-                    generation_hints=json.dumps(hints),
-                    previous_artifacts=previous_artifacts,
+                    field_schema=art_def.fields,
+                    generation_hints=hints,
+                    previous_artifacts=prev,
                 )
 
                 if attempt > 0:
@@ -357,21 +349,36 @@ class NarrativeOrchestrator(dspy.Module):
                 result = self.generator(**kwargs)
                 raw = result.new_artifacts
 
-                parsed = _parse_artifact_list(raw)
-                if parsed is not None:
-                    for item in parsed:
-                        item["type"] = art_def.name
-                    return parsed
+                # DSPy should have parsed the output into list[GeneratedArtifact].
+                # If it fell back to a string, use the legacy parser.
+                if isinstance(raw, str):
+                    parsed = _parse_artifact_list(raw)
+                    if parsed is not None:
+                        for item in parsed:
+                            item["type"] = art_def.name
+                        return parsed
+                    if attempt < retries:
+                        log.warning(
+                            f"    Parse failed for {art_def.name}, "
+                            f"attempt {attempt + 1}/{retries + 1}"
+                        )
+                        log.warning(f"    Raw preview: {raw[:300]}")
+                    else:
+                        log.warning(f"    All retries exhausted for {art_def.name}")
+                elif isinstance(raw, list):
+                    raw_dicts = []
+                    for ga in raw:
+                        d = ga.model_dump() if hasattr(ga, "model_dump") else dict(ga)
+                        d["type"] = art_def.name
+                        raw_dicts.append(d)
+                    return raw_dicts
 
                 if attempt < retries:
                     raw_preview = (
                         str(raw)[:300] if isinstance(raw, str) else str(raw)[:300]
                     )
                     log.warning(
-                        (
-                            f"    Parse failed for {art_def.name}, "
-                            f"attempt {attempt + 1}/{retries + 1}"
-                        )
+                        f"    Unexpected type for {art_def.name}: {type(raw).__name__}"
                     )
                     log.warning(f"    Raw preview: {raw_preview}")
                 else:

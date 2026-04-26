@@ -1,6 +1,23 @@
-"""DSPy Signatures for narrative decomposition, generation, and validation."""
+"""DSPy Signatures for narrative decomposition, generation, and validation.
+
+All structured-data fields now use Pydantic model types from
+:mod:`narrative_generator.schemas` instead of plain ``str``, so that DSPy's
+built-in JSON adapter handles serialisation and deserialisation automatically.
+"""
+
+from __future__ import annotations
 
 import dspy
+
+from narrative_generator.schemas import (
+    ArtifactDefinition,
+    ArtifactInstance,
+    ConstraintViolation,
+    DecompositionSchema,
+    GeneratedArtifact,
+    GenerationHints,
+    Person,
+)
 
 
 class NarrativeDecomposer(dspy.Signature):
@@ -12,16 +29,13 @@ class NarrativeDecomposer(dspy.Signature):
     narrative: str = dspy.InputField(desc="Full prose narrative from the Author")
     timeframe_start: str = dspy.InputField(desc="Overall start datetime (ISO-8601)")
     timeframe_end: str = dspy.InputField(desc="Overall end datetime (ISO-8601)")
-    people: str = dspy.InputField(
-        desc="JSON list of people with name, title, description, relationships"
-    )
-    artifact_definitions: str = dspy.InputField(
-        desc="JSON list of artifact definitions (name, fields, hints)"
+    people: list[Person] = dspy.InputField(desc="People involved in the narrative")
+    artifact_definitions: list[ArtifactDefinition] = dspy.InputField(
+        desc="Artifact type definitions (name, fields, hints)"
     )
 
-    decomposition: str = dspy.OutputField(
-        desc="JSON object with a 'phases' array. "
-        "Each phase: label, start, end, description, people_involved"
+    decomposition: DecompositionSchema = dspy.OutputField(
+        desc="Chronological breakdown of the narrative into phases"
     )
 
 
@@ -34,24 +48,25 @@ class ArtifactGenerator(dspy.Signature):
     phase_description: str = dspy.InputField()
     phase_start: str = dspy.InputField()
     phase_end: str = dspy.InputField()
-    people_involved: str = dspy.InputField(
-        desc="JSON array of people active in this phase"
+    people_involved: list[str] = dspy.InputField(
+        desc="People active in this phase (by name)"
     )
     artifact_name: str = dspy.InputField(
         desc="Name of artifact type to generate (e.g. 'Ticket')"
     )
-    field_schema: str = dspy.InputField(
-        desc="JSON schema of fields for this artifact type"
+    field_schema: dict[str, str] = dspy.InputField(
+        desc="Map of field name → type token"
     )
-    generation_hints: str = dspy.InputField(desc="JSON: count, ordering")
-    previous_artifacts: str = dspy.InputField(
-        desc="JSON array of already‑generated artifacts (for cross‑referencing)"
+    generation_hints: GenerationHints = dspy.InputField(
+        desc="Hints controlling quantity and temporal style"
+    )
+    previous_artifacts: list[GeneratedArtifact] = dspy.InputField(
+        desc="Already‑generated artifacts (for cross‑referencing)"
     )
 
-    new_artifacts: str = dspy.OutputField(
-        desc="JSON array of new artifact instances. "
-        "Each has: created_at (ISO-8601), fields (object), "
-        "references (list of artifact titles/names for cross-referencing)"
+    new_artifacts: list[GeneratedArtifact] = dspy.OutputField(
+        desc="New artifact instances, each with created_at (ISO-8601), "
+        "fields (object), and references (list of artifact names/titles)"
     )
 
 
@@ -61,15 +76,9 @@ class ExpandNarrativeSignature(dspy.Signature):
     including what each person does and how people interact during each event.
     Where appropriate, note parallel storylines that happen simultaneously."""
 
-    people: str = dspy.InputField(
-        desc="JSON list of people with name, title, description, relationships"
-    )
-    timeframe_start: str = dspy.InputField(
-        desc="Overall start datetime (ISO-8601)"
-    )
-    timeframe_end: str = dspy.InputField(
-        desc="Overall end datetime (ISO-8601)"
-    )
+    people: list[Person] = dspy.InputField(desc="People involved in the narrative")
+    timeframe_start: str = dspy.InputField(desc="Overall start datetime (ISO-8601)")
+    timeframe_end: str = dspy.InputField(desc="Overall end datetime (ISO-8601)")
     narrative: str = dspy.InputField(
         desc="Short prose summary of the narrative to expand"
     )
@@ -90,16 +99,16 @@ class CoherenceValidator(dspy.Signature):
     narrative: str = dspy.InputField()
     timeframe_start: str = dspy.InputField()
     timeframe_end: str = dspy.InputField()
-    people_json: str = dspy.InputField()
-    artifacts_json: str = dspy.InputField(
-        desc="Full JSON array of all generated artifacts"
+    people: list[Person] = dspy.InputField(desc="People involved in the narrative")
+    artifacts: list[ArtifactInstance] = dspy.InputField(
+        desc="All generated artifacts (fully processed)"
     )
-    constraint_warnings: str = dspy.InputField(
+    constraint_violations: list[ConstraintViolation] = dspy.InputField(
         desc="Structural constraint violations found by post‑processor"
     )
 
-    corrected_artifacts: str = dspy.OutputField(
-        desc="JSON array of artifacts with inconsistencies resolved"
+    corrected_artifacts: list[ArtifactInstance] = dspy.OutputField(
+        desc="Artifacts with inconsistencies resolved"
     )
     validation_summary: str = dspy.OutputField(
         desc="Summary of changes made and remaining warnings"

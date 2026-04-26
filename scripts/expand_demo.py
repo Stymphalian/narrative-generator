@@ -8,9 +8,6 @@ Usage:
 Requires DEEPSEEK_API_KEY (or the appropriate env var for your model).
 """
 
-from __future__ import annotations
-
-import json
 import os
 import sys
 from pathlib import Path

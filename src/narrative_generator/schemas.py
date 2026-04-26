@@ -148,6 +148,22 @@ class DecompositionSchema(BaseModel):
 # ── Output Models ────────────────────────────────────────────────────────────
 
 
+class GeneratedArtifact(BaseModel):
+    """A raw generated artifact before UUID assignment and post-processing.
+
+    This is the intermediate representation produced by the ArtifactGenerator
+    LM signature.  The :attr:`type` is filled in by the orchestrator after
+    generation; the :attr:`id` (UUID) is assigned later by the PostProcessor.
+    """
+
+    type: str = Field(
+        default="", description="Artifact type name, filled by orchestrator"
+    )
+    created_at: str = Field(description="ISO-8601 datetime string")
+    fields: dict[str, Any] = Field(default_factory=dict)
+    references: list[str] = Field(default_factory=list)
+
+
 class ConstraintViolation(BaseModel):
     """A single constraint violation found during post-processing."""
 

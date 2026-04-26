@@ -5,12 +5,11 @@ and character interactions.
 
 from __future__ import annotations
 
-import json
 from typing import cast
 
 import dspy
 
-from narrative_generator.schemas import InputSchema
+from narrative_generator.schemas import InputSchema, Person
 from narrative_generator.signatures import ExpandNarrativeSignature
 
 
@@ -31,7 +30,7 @@ class ExpandNarrative(dspy.Module):
 
     def forward(
         self,
-        people: str,
+        people: list[Person],
         timeframe_start: str,
         timeframe_end: str,
         narrative: str,
@@ -39,7 +38,7 @@ class ExpandNarrative(dspy.Module):
         """Run the expansion and return the rich prose narrative.
 
         Args:
-            people: JSON list of people (name, title, description, relationships).
+            people: People involved in the narrative.
             timeframe_start: ISO-8601 start datetime.
             timeframe_end: ISO-8601 end datetime.
             narrative: Short prose summary to expand.
@@ -69,11 +68,12 @@ def expand_from_input(input_data: InputSchema) -> str:
         RuntimeError: If DSPy has no LM configured.
     """
     module = ExpandNarrative()
-    return cast(str, module(
-        people=json.dumps(
-            [p.model_dump() for p in input_data.people], default=str
+    return cast(
+        str,
+        module(
+            people=input_data.people,
+            timeframe_start=input_data.timeframe.start.isoformat(),
+            timeframe_end=input_data.timeframe.end.isoformat(),
+            narrative=input_data.narrative,
         ),
-        timeframe_start=input_data.timeframe.start.isoformat(),
-        timeframe_end=input_data.timeframe.end.isoformat(),
-        narrative=input_data.narrative,
-    ))
+    )

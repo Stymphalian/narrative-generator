@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
+from narrative_generator.post_process import PostProcessor
 from narrative_generator.schemas import (
     ArtifactDefinition,
     InputSchema,
@@ -11,7 +12,6 @@ from narrative_generator.schemas import (
     Phase,
     Timeframe,
 )
-from narrative_generator.post_process import PostProcessor
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
